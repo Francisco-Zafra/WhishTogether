@@ -1,4 +1,4 @@
-import { authUser, dataReady, me, membership, partner, viewing } from './state/store';
+import { authUser, dataReady, me, membership, partner, shownProfile, viewing } from './state/store';
 import { route, tabOf } from './state/router';
 import { BottomNav, FlipCard, PixelDialogView, Toast } from './ui/components/Shell';
 import { Themed, themeVars } from './ui/components/Themed';
@@ -55,9 +55,8 @@ export function App() {
 
   const tab = tabOf(route.value);
   const isForm = tab === 'nuevo' || tab === 'editar';
-  const flipTab = tab === 'tablero' || tab === 'ficha' || !['historico', 'ajustes', 'nuevo', 'editar'].includes(tab);
   // La barra inferior toma el color de quien se está viendo en Tablero/Ficha.
-  const navTheme = flipTab && viewing.value === 'partner' ? partner.value : me.value;
+  const navTheme = shownProfile.value;
 
   return (
     <div class="app" style={themeVars(me.value)}>

@@ -1,5 +1,6 @@
 // Estado global con signals de Preact + suscripciones en tiempo real (onSnapshot).
 import { computed, effect, signal } from '@preact/signals';
+import { route, tabOf } from './router';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { getDoc, onSnapshot, query, where, type Unsubscribe } from 'firebase/firestore';
 import { auth, refs } from '../firebase';
@@ -182,8 +183,15 @@ export function reportError(e: unknown, fallback = 'No se ha podido guardar') {
   showToast(code === 'permission-denied' ? 'No tienes permiso para hacer eso' : fallback);
 }
 
-// theme-color del navegador = mi acento
+/** Perfil cuyos colores se ven ahora: el del otro en Tablero/Ficha girados; si no, el mío. */
+export const shownProfile = computed<UserProfile>(() => {
+  const tab = tabOf(route.value);
+  const flipTab = !['historico', 'ajustes', 'nuevo', 'editar'].includes(tab);
+  return flipTab && viewing.value === 'partner' ? partner.value : me.value;
+});
+
+// theme-color (barras del sistema arriba y abajo) = acento de quien se está viendo
 effect(() => {
-  const accent = me.value.accent;
+  const accent = shownProfile.value.accent;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', accent);
 });

@@ -1,8 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Ficha as FichaT, FichaColor, FichaList, UserProfile } from '../../types';
-import { formatLongDate } from '../../logic/format';
 import { updateFicha } from '../../data/users';
-import { partner, reportError } from '../../state/store';
+import { reportError } from '../../state/store';
 import { Avatar, IconButton } from '../components/common';
 import { Icon } from '../components/Icon';
 import { ViewingBar } from '../components/Shell';
@@ -329,12 +328,6 @@ export function FichaView({ profile, editable }: { profile: UserProfile; editabl
           )
         )}
       </article>
-      <p class="carnet-foot">
-        {editable
-          ? `Toca cualquier dato para verlo entero y editarlo. ${partner.value.name} lo ve al girar.`
-          : `Toca una fila para ver la lista entera. Solo ${profile.name} puede editarla.`}
-        {f.updatedAt && ` Actualizado el ${formatLongDate(f.updatedAt)}.`}
-      </p>
     </div>
   );
 }

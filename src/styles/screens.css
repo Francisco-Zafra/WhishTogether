@@ -982,11 +982,6 @@
 .fl-empty {
   font-size: 13px;
 }
-.carnet-foot {
-  margin: 10px 20px 0;
-  font-size: 12px;
-  color: var(--muted);
-}
 
 /* ===== Histórico ===== */
 .groupbar {
