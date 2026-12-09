@@ -17,6 +17,7 @@ import { takeSharedPayload } from '../../state/shared';
 import { Segmented, Thumb } from '../components/common';
 import { Icon, type IconName } from '../components/Icon';
 import { OccasionSheet } from '../components/OccasionSheet';
+import { OccasionPicker } from '../components/OccasionPicker';
 import { dupSourcesFor } from '../components/dups';
 import { celebrate } from '../components/effects';
 import { themeVars } from '../components/Themed';
@@ -441,24 +442,13 @@ export function Form() {
               <div class="frow">
                 <span class="frow-label" id="occ-label">Ocasión</span>
                 <div class="grow minw0 occ-pick">
-                  <label class="select-btn">
-                    <span class="ellipsis">
-                      {selectedOcc ? `${occasionLabel(selectedOcc)} · ${formatDayMonth(selectedOcc.date)}` : 'Sin ocasión'}
-                    </span>
-                    <Icon name="chevronDown" size={16} />
-                    <select
-                      aria-labelledby="occ-label"
-                      value={occasionId}
-                      onChange={(e) => setOccasionId((e.target as HTMLSelectElement).value)}
-                    >
-                      <option value="">Sin ocasión</option>
-                      {occOptions.map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {occasionLabel(o)} · {formatDayMonth(o.date)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <OccasionPicker
+                    value={occasionId}
+                    options={occOptions}
+                    labelledBy="occ-label"
+                    onChange={setOccasionId}
+                    onNew={() => setOccOpen(true)}
+                  />
                   <button type="button" class="mini-btn" onClick={() => setOccOpen(true)}>
                     <Icon name="plus" size={14} stroke={2.4} />
                     Nueva
@@ -479,7 +469,7 @@ export function Form() {
                   </div>
                 </div>
               )}
-              <div class="frow frow--last">
+              <div class="frow frow--last frow--top">
                 <label for="f-notes" class="frow-label">Notas</label>
                 <div class="grow minw0">
                   <textarea

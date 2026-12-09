@@ -1,18 +1,39 @@
 import { Timestamp, type DocumentData } from 'firebase/firestore';
-import type { Ficha, HistoryItem, Idea, Occasion, PrivateItem, Surprise, Teaser, UserProfile, Wish } from '../types';
+import type { Ficha, FichaList, HistoryItem, Idea, Occasion, PrivateItem, Surprise, Teaser, UserProfile, Wish } from '../types';
 
 export const toDate = (v: unknown): Date | undefined =>
   v instanceof Timestamp ? v.toDate() : v instanceof Date ? v : undefined;
 
 export const ts = (d: Date) => Timestamp.fromDate(d);
 
+/** Secciones con las que empieza toda ficha. */
+export const defaultFichaLists = (): FichaList[] => [
+  { id: 'brands', title: 'Marcas', items: [] },
+  { id: 'dontWant', title: 'No quiero', items: [] },
+  { id: 'alreadyHave', title: 'Ya tengo', items: [] },
+];
+
 export const emptyFicha = (): Ficha => ({
   sizes: { ropa: '', calzado: '', anillo: '' },
   colors: [],
-  brands: [],
-  dontWant: [],
-  alreadyHave: [],
+  lists: defaultFichaLists(),
 });
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** Lee las secciones; las fichas antiguas (brands/dontWant/alreadyHave) se convierten al vuelo. */
+function fichaListsFrom(f: DocumentData): FichaList[] {
+  if (Array.isArray(f.lists)) {
+    return f.lists
+      .filter((l: unknown): l is DocumentData => !!l && typeof l === 'object')
+      .map((l: DocumentData, i: number) => ({
+        id: typeof l.id === 'string' && l.id ? l.id : `l${i}`,
+        title: typeof l.title === 'string' ? l.title : '',
+        items: strings(l.items),
+      }));
+  }
+  return defaultFichaLists().map((l) => ({ ...l, items: strings(f[l.id]) }));
+}
 
 export function userFrom(uid: string, d: DocumentData): UserProfile {
   const f = d.ficha ?? {};
@@ -30,9 +51,7 @@ export function userFrom(uid: string, d: DocumentData): UserProfile {
     ficha: {
       sizes: { ropa: '', calzado: '', anillo: '', ...(f.sizes ?? {}) },
       colors: f.colors ?? [],
-      brands: f.brands ?? [],
-      dontWant: f.dontWant ?? [],
-      alreadyHave: f.alreadyHave ?? [],
+      lists: fichaListsFrom(f),
       updatedAt: toDate(f.updatedAt),
     },
   };

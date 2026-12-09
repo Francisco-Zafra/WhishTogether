@@ -17,12 +17,19 @@ export interface FichaColor {
   hex: string;
 }
 
+/** Sección de la ficha: lista de textos con título libre. */
+export interface FichaList {
+  id: string;
+  title: string;
+  items: string[];
+}
+
 export interface Ficha {
   sizes: { ropa: string; calzado: string; anillo: string };
+  /** Siempre presente (fila fija con muestras de color). */
   colors: FichaColor[];
-  brands: string[];
-  dontWant: string[];
-  alreadyHave: string[];
+  /** Secciones editables: se pueden renombrar, quitar y añadir. */
+  lists: FichaList[];
   updatedAt?: Date;
 }
 

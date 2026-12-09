@@ -1,20 +1,19 @@
 import { useState } from 'preact/hooks';
-import type { Ficha as FichaT, FichaColor, UserProfile } from '../../types';
+import type { Ficha as FichaT, FichaColor, FichaList, UserProfile } from '../../types';
 import { formatLongDate } from '../../logic/format';
 import { updateFicha } from '../../data/users';
 import { partner, reportError } from '../../state/store';
-import { Avatar } from '../components/common';
+import { Avatar, IconButton } from '../components/common';
 import { Icon } from '../components/Icon';
 import { ViewingBar } from '../components/Shell';
 
-type ListKey = 'colors' | 'brands' | 'dontWant' | 'alreadyHave';
-// label: en mi ficha; other: en la del otro (tercera persona).
-const LISTS: { key: ListKey; label: string; other: string }[] = [
-  { key: 'colors', label: 'Colores', other: 'Colores' },
-  { key: 'brands', label: 'Marcas', other: 'Marcas' },
-  { key: 'dontWant', label: 'No quiero', other: 'No quiere' },
-  { key: 'alreadyHave', label: 'Ya tengo', other: 'Ya tiene' },
-];
+const MAX_LISTS = 12;
+const COLORS_ID = 'colors';
+// En la ficha del otro, los títulos por defecto se leen en tercera persona.
+const THIRD_PERSON: Record<string, string> = { 'No quiero': 'No quiere', 'Ya tengo': 'Ya tiene' };
+const titleFor = (title: string, editable: boolean) => (editable ? title : THIRD_PERSON[title] ?? title) || 'Sin título';
+const newListId = () => `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
 const SIZES: { key: keyof FichaT['sizes']; label: string }[] = [
   { key: 'ropa', label: 'Ropa' },
   { key: 'calzado', label: 'Calzado' },
@@ -76,7 +75,8 @@ function SizeCell({ label, value, editable, onSave }: {
   );
 }
 
-function ListRow({ label, items, editable, open, onToggle, onRemove, onAdd, isColors }: {
+function ListRow({ id, label, items, editable, open, onToggle, onRemove, onAdd, isColors, onRename, onDelete }: {
+  id: string;
   label: string;
   items: (string | FichaColor)[];
   editable: boolean;
@@ -85,8 +85,13 @@ function ListRow({ label, items, editable, open, onToggle, onRemove, onAdd, isCo
   onRemove: (i: number) => void;
   onAdd: (v: string, hex?: string) => void;
   isColors: boolean;
+  /** Solo en secciones editables (no en Colores). */
+  onRename?: (title: string) => void;
+  onDelete?: () => void;
 }) {
   const [draft, setDraft] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [title, setTitle] = useState(label);
   const [hex, setHex] = useState('#6B7A3A');
   const name = (x: string | FichaColor) => (typeof x === 'string' ? x : x.name);
   const preview = items.slice(0, 3);
@@ -122,8 +127,42 @@ function ListRow({ label, items, editable, open, onToggle, onRemove, onAdd, isCo
   return (
     <div class="fl-row fl-row--open">
       <div class="fl-open-head">
-        <dt class="fl-label">{label}</dt>
-        <span class="grow fl-count">{items.length === 1 ? '1 elemento' : `${items.length} elementos`}</span>
+        {renaming && onRename ? (
+          <form
+            class="fl-rename grow"
+            onSubmit={(e) => {
+              e.preventDefault();
+              (e.currentTarget.querySelector('input') as HTMLInputElement).blur();
+            }}
+          >
+            <label class="sr-only" for={`title-${id}`}>Nombre de la sección</label>
+            <input
+              id={`title-${id}`}
+              value={title}
+              maxLength={30}
+              autoFocus
+              enterKeyHint="done"
+              onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
+              onBlur={() => {
+                const t = title.trim();
+                if (t && t !== label) onRename(t);
+                else setTitle(label);
+                setRenaming(false);
+              }}
+            />
+          </form>
+        ) : (
+          <>
+            <dt class="fl-label">{label}</dt>
+            <span class="grow fl-count">{editable ? '' : items.length === 1 ? '1 elemento' : `${items.length} elementos`}</span>
+          </>
+        )}
+        {editable && onRename && !renaming && (
+          <IconButton icon="edit" label={`Renombrar ${label}`} size={36} iconSize={16} onClick={() => { setTitle(label); setRenaming(true); }} />
+        )}
+        {editable && onDelete && !renaming && (
+          <IconButton icon="trash" label={`Quitar la sección ${label}`} size={36} iconSize={16} onClick={onDelete} />
+        )}
         <button type="button" class="fl-less" aria-expanded="true" onClick={onToggle}>
           Ver menos <Icon name="chevronUp" size={16} />
         </button>
@@ -161,9 +200,9 @@ function ListRow({ label, items, editable, open, onToggle, onRemove, onAdd, isCo
                   setDraft('');
                 }}
               >
-                <label class="sr-only" for={`add-${label}`}>Añadir a {label}</label>
+                <label class="sr-only" for={`add-${id}`}>Añadir a {label}</label>
                 <input
-                  id={`add-${label}`}
+                  id={`add-${id}`}
                   type="text"
                   placeholder="Añadir"
                   value={draft}
@@ -182,9 +221,27 @@ function ListRow({ label, items, editable, open, onToggle, onRemove, onAdd, isCo
 }
 
 export function FichaView({ profile, editable }: { profile: UserProfile; editable: boolean }) {
-  const [open, setOpen] = useState<ListKey | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
   const f = profile.ficha;
   const save = (next: FichaT) => updateFicha(profile.uid, next).catch((e) => reportError(e));
+  const setList = (id: string, patch: Partial<FichaList>) =>
+    save({ ...f, lists: f.lists.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
+  const deleteList = (l: FichaList) => {
+    if (l.items.length > 0 && !confirm(`¿Quitar la sección «${l.title}» y sus ${l.items.length} elementos?`)) return;
+    save({ ...f, lists: f.lists.filter((x) => x.id !== l.id) });
+    setOpen(null);
+  };
+  const addList = () => {
+    const t = newTitle.trim();
+    setAdding(false);
+    setNewTitle('');
+    if (!t) return;
+    const id = newListId();
+    save({ ...f, lists: [...f.lists, { id, title: t, items: [] }] });
+    setOpen(id);
+  };
 
   return (
     <div class="ficha-screen">
@@ -216,27 +273,61 @@ export function FichaView({ profile, editable }: { profile: UserProfile; editabl
           ))}
         </div>
         <dl class="fl">
-          {LISTS.map((l) => (
+          <ListRow
+            id={COLORS_ID}
+            label="Colores"
+            isColors
+            items={f.colors}
+            editable={editable}
+            open={open === COLORS_ID}
+            onToggle={() => setOpen(open === COLORS_ID ? null : COLORS_ID)}
+            onRemove={(i) => save({ ...f, colors: f.colors.filter((_, j) => j !== i) })}
+            onAdd={(v, hex) => save({ ...f, colors: [...f.colors, { name: v, hex: hex ?? '#888888' }] })}
+          />
+          {f.lists.map((l) => (
             <ListRow
-              key={l.key}
-              label={editable ? l.label : l.other}
-              isColors={l.key === 'colors'}
-              items={f[l.key] as (string | FichaColor)[]}
+              key={l.id}
+              id={l.id}
+              label={titleFor(l.title, editable)}
+              isColors={false}
+              items={l.items}
               editable={editable}
-              open={open === l.key}
-              onToggle={() => setOpen(open === l.key ? null : l.key)}
-              onRemove={(i) => {
-                const arr = [...(f[l.key] as unknown[])];
-                arr.splice(i, 1);
-                save({ ...f, [l.key]: arr });
-              }}
-              onAdd={(v, hex) => {
-                const item = l.key === 'colors' ? { name: v, hex: hex ?? '#888888' } : v;
-                save({ ...f, [l.key]: [...(f[l.key] as unknown[]), item] });
-              }}
+              open={open === l.id}
+              onToggle={() => setOpen(open === l.id ? null : l.id)}
+              onRemove={(i) => setList(l.id, { items: l.items.filter((_, j) => j !== i) })}
+              onAdd={(v) => setList(l.id, { items: [...l.items, v] })}
+              onRename={(title) => setList(l.id, { title })}
+              onDelete={() => deleteList(l)}
             />
           ))}
         </dl>
+        {editable && f.lists.length < MAX_LISTS && (
+          adding ? (
+            <form
+              class="fl-new"
+              onSubmit={(e) => {
+                e.preventDefault();
+                addList();
+              }}
+            >
+              <label class="sr-only" for="fl-new-title">Nombre de la nueva sección</label>
+              <input
+                id="fl-new-title"
+                placeholder="Nombre: libros, hobbies, comida…"
+                value={newTitle}
+                maxLength={30}
+                autoFocus
+                enterKeyHint="done"
+                onInput={(e) => setNewTitle((e.target as HTMLInputElement).value)}
+                onBlur={addList}
+              />
+            </form>
+          ) : (
+            <button type="button" class="fl-add-section" onClick={() => setAdding(true)}>
+              <Icon name="plus" size={16} stroke={2.4} /> Añadir sección
+            </button>
+          )
+        )}
       </article>
       <p class="carnet-foot">
         {editable

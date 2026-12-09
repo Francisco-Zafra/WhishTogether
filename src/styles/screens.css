@@ -552,6 +552,14 @@
 .frow--last {
   border-bottom: 0;
 }
+/* Etiqueta alineada con la primera línea de un campo de varias líneas. */
+.frow--top {
+  align-items: flex-start;
+}
+.frow--top .frow-label {
+  padding-top: 8px;
+  line-height: 21px;
+}
 .frow-label {
   width: 72px;
   flex-shrink: 0;
@@ -592,6 +600,13 @@
 }
 .select-btn {
   position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
   flex: 1;
   min-width: 0;
   height: 44px;
@@ -793,7 +808,13 @@
 .fl-open-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
+}
+.fl-open-head .fl-count {
+  margin-left: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .fl-label {
   width: 84px;
@@ -843,6 +864,8 @@
   color: var(--muted);
 }
 .fl-less {
+  white-space: nowrap;
+  flex-shrink: 0;
   height: 44px;
   padding: 0 4px;
   border: 0;
@@ -922,6 +945,39 @@
   height: 16px;
   border-radius: 8px;
   margin: 0;
+}
+.fl-rename input,
+.fl-new input {
+  width: 100%;
+  height: 40px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  border: 0;
+  border-bottom: 2px solid var(--accent-text);
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+}
+.fl-new {
+  padding: 6px 16px 10px;
+  border-top: 1px solid var(--line);
+}
+.fl-add-section {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-top: 1px dashed var(--line);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
 }
 .fl-empty {
   font-size: 13px;
@@ -1693,4 +1749,28 @@
     font-size: 12px;
     padding: 0 4px;
   }
+}
+
+/* Selector de ocasión (hoja) */
+.occ-pick-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.occ-pick-list li + li {
+  border-top: 1px solid var(--line);
+}
+.occ-pick-list .occ-row {
+  min-height: 60px;
+  cursor: pointer;
+}
+.occ-pick-list [aria-selected='true'] .occ-name {
+  color: var(--accent-text);
+}
+.occ-pick-new {
+  min-height: 44px;
+  width: 100%;
+  margin-top: 8px;
 }
