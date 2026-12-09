@@ -16,7 +16,7 @@ npm run dev
 | `npm run build` | Typecheck + build de producción en `dist/` (incluye el service worker) |
 | `npm test` | Tests unitarios de la lógica (duplicados, orden, ocasiones, share, colores, formato) |
 | `npm run test:rules` | Tests de las reglas de Firestore en el emulador (requiere Java 11+) |
-| `npm run icons` | Regenera los iconos PNG de `public/icons/` |
+| `npm run icons` | Regenera los iconos de `public/icons/` desde `resources/icon.png` (Python con Pillow y NumPy) |
 
 > En Windows, lanza vitest desde una ruta con la letra de unidad en mayúscula (`C:\...`); con `/c/...` en Git Bash vitest se carga dos veces y falla con «failed to find the current suite».
 
