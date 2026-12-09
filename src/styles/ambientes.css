@@ -247,8 +247,29 @@
 [data-ambiente='fiesta'] .wtile-price {
   margin-top: 0;
 }
+[data-ambiente='fiesta'] .strip {
+  padding: 12px 14px;
+  background: var(--g);
+  color: var(--white);
+}
 [data-ambiente='fiesta'] .strip-t {
   font-size: 16px;
+}
+[data-ambiente='fiesta'] .strip-s {
+  color: var(--white);
+}
+[data-ambiente='fiesta'] .strip-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  transform: rotate(-8deg);
+}
+.strip-confetti {
+  position: absolute;
+  border-radius: 1px;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 /* ================= PASTELERÍA ================= */
@@ -303,16 +324,36 @@
   position: relative;
   z-index: 1;
 }
-[data-ambiente='pasteleria'] .vitrina {
+[data-ambiente='pasteleria'] .strip-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 21px;
+  background: color-mix(in srgb, var(--g) 10%, white);
+  color: var(--g-text);
+}
+[data-ambiente='pasteleria'] .strip-n {
+  background: color-mix(in srgb, var(--g) 10%, white);
+  color: var(--g-text);
+}
+/* La vitrina blanca contiene la barra (orden y vista), los filtros y la lista. */
+[data-ambiente='pasteleria'] .list-section {
+  position: relative;
+  z-index: 1;
   margin: 0 14px;
-  padding: 6px 0;
+  padding: 8px 6px 10px;
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 1px 0 rgba(176, 122, 104, 0.08);
+  background: rgba(255, 255, 255, 0.93);
+  box-shadow: 0 1px 0 #fff inset, 0 6px 18px rgba(110, 60, 40, 0.1);
+}
+[data-ambiente='pasteleria'] .list-section .listbar,
+[data-ambiente='pasteleria'] .list-section .chips,
+[data-ambiente='pasteleria'] .list-section .hint {
+  padding-left: 14px;
+  padding-right: 14px;
 }
 [data-ambiente='pasteleria'] .wlist,
 [data-ambiente='pasteleria'] .wgrid {
-  padding: 0 14px;
+  padding: 0 8px;
 }
 [data-ambiente='pasteleria'] .wgrid {
   padding-top: 8px;
@@ -784,6 +825,7 @@
 [data-ambiente='acuarela'] .wthumb .thumb,
 [data-ambiente='acuarela'] .wtile .thumb {
   border-radius: 46% 54% 42% 58% / 55% 45% 55% 45% !important;
+  background: var(--white);
 }
 [data-ambiente='acuarela'] .wrow:nth-child(even) .wthumb .thumb {
   border-radius: 58% 42% 55% 45% / 48% 60% 40% 52% !important;
@@ -827,9 +869,33 @@
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 18%, transparent), transparent);
 }
 [data-ambiente='acuarela'] .strip {
-  background: color-mix(in srgb, var(--g-tint) 70%, transparent);
-  border-radius: 58% 42% 55% 45% / 30% 40% 30% 40%;
-  padding: 14px 18px;
+  background: none;
+  padding: 14px 16px;
+}
+[data-ambiente='acuarela'] .strip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 48% 52% 44% 56% / 60% 50% 50% 40%;
+  background: var(--g);
+  opacity: 0.16;
+  filter: blur(2px);
+}
+[data-ambiente='acuarela'] .strip > * {
+  position: relative;
+}
+[data-ambiente='acuarela'] .strip-ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 52% 48% 56% 44% / 46% 56% 44% 54%;
+  background: var(--g);
+  color: var(--white);
+}
+[data-ambiente='acuarela'] .strip-t {
+  font-family: var(--font-elegant);
+  font-style: italic;
+  font-size: 18px;
+  font-weight: 700;
 }
 [data-ambiente='acuarela'] .carnet-head {
   background: linear-gradient(120deg, var(--accent-strong), color-mix(in srgb, var(--accent-strong) 80%, #e9a04b));

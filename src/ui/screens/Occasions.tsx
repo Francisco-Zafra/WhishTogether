@@ -100,7 +100,7 @@ export function Occasions() {
           ))
         )}
         <p class="footnote">
-          <Icon name="info" size={14} />
+          <Icon name="archive" size={14} />
           <span>
             Cuando pasa una ocasión se archiva sola y deja de salir al añadir deseos. Si se repite cada año{' '}
             <Icon name="repeat" size={12} />, se crea la del año siguiente.

@@ -83,11 +83,11 @@ export function FlipCard({ flipped, front, back }: { flipped: boolean; front: Co
   );
 }
 
-export function ViewingBar({ name }: { name: string }) {
+export function ViewingBar({ name, what = 'el tablero' }: { name: string; what?: string }) {
   return (
     <div class="viewing-bar">
       <Icon name="flip" size={16} stroke={2.2} />
-      <span class="viewing-bar-t">Estás viendo el tablero de {name}</span>
+      <span class="viewing-bar-t">Estás viendo {what} de {name}</span>
       <span class="viewing-bar-s">Girar para volver</span>
     </div>
   );

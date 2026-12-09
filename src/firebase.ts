@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithCustomToken } from 'firebase/auth';
 import {
   initializeFirestore,
   persistentLocalCache,
@@ -37,6 +37,17 @@ export const db = initializeFirestore(app, {
 if (env.VITE_USE_EMULATORS === '1') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  // Solo en desarrollo con emuladores: `?as=<uid>` entra como ese usuario (token sin firmar, que el emulador acepta).
+  const as = import.meta.env.DEV && new URLSearchParams(location.search).get('as');
+  if (as) {
+    const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
+    const now = Math.floor(Date.now() / 1000);
+    const token = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
+      iss: 'emulator', sub: 'emulator', aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
+      iat: now, exp: now + 3600, uid: as,
+    })}.`;
+    void signInWithCustomToken(auth, token);
+  }
 }
 
 export const refs = {

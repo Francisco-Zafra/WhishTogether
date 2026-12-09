@@ -2,17 +2,18 @@ import { useState } from 'preact/hooks';
 import type { Ficha as FichaT, FichaColor, UserProfile } from '../../types';
 import { formatLongDate } from '../../logic/format';
 import { updateFicha } from '../../data/users';
-import { reportError } from '../../state/store';
+import { partner, reportError } from '../../state/store';
 import { Avatar } from '../components/common';
 import { Icon } from '../components/Icon';
 import { ViewingBar } from '../components/Shell';
 
 type ListKey = 'colors' | 'brands' | 'dontWant' | 'alreadyHave';
-const LISTS: { key: ListKey; label: string }[] = [
-  { key: 'colors', label: 'Colores' },
-  { key: 'brands', label: 'Marcas' },
-  { key: 'dontWant', label: 'No quiero' },
-  { key: 'alreadyHave', label: 'Ya tengo' },
+// label: en mi ficha; other: en la del otro (tercera persona).
+const LISTS: { key: ListKey; label: string; other: string }[] = [
+  { key: 'colors', label: 'Colores', other: 'Colores' },
+  { key: 'brands', label: 'Marcas', other: 'Marcas' },
+  { key: 'dontWant', label: 'No quiero', other: 'No quiere' },
+  { key: 'alreadyHave', label: 'Ya tengo', other: 'Ya tiene' },
 ];
 const SIZES: { key: keyof FichaT['sizes']; label: string }[] = [
   { key: 'ropa', label: 'Ropa' },
@@ -187,7 +188,7 @@ export function FichaView({ profile, editable }: { profile: UserProfile; editabl
 
   return (
     <div class="ficha-screen">
-      {!editable && <ViewingBar name={profile.name} />}
+      {!editable && <ViewingBar name={profile.name} what="la ficha" />}
       <header class="hdr">
         <Avatar profile={profile} size={36} />
         <div class="grow minw0">
@@ -218,7 +219,7 @@ export function FichaView({ profile, editable }: { profile: UserProfile; editabl
           {LISTS.map((l) => (
             <ListRow
               key={l.key}
-              label={l.label}
+              label={editable ? l.label : l.other}
               isColors={l.key === 'colors'}
               items={f[l.key] as (string | FichaColor)[]}
               editable={editable}
@@ -237,7 +238,12 @@ export function FichaView({ profile, editable }: { profile: UserProfile; editabl
           ))}
         </dl>
       </article>
-      <p class="carnet-foot">{f.updatedAt ? `Actualizado el ${formatLongDate(f.updatedAt)}` : editable ? 'Toca cualquier dato para editarlo' : 'Aún sin rellenar'}</p>
+      <p class="carnet-foot">
+        {editable
+          ? `Toca cualquier dato para verlo entero y editarlo. ${partner.value.name} lo ve al girar.`
+          : `Toca una fila para ver la lista entera. Solo ${profile.name} puede editarla.`}
+        {f.updatedAt && ` Actualizado el ${formatLongDate(f.updatedAt)}.`}
+      </p>
     </div>
   );
 }

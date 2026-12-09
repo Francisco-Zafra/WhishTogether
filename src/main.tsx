@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import './ui/stylePx';
 import { registerSW } from 'virtual:pwa-register';
 import './styles/base.css';
 import './styles/screens.css';

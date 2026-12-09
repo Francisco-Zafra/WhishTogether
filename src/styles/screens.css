@@ -76,6 +76,13 @@
   align-items: center;
   justify-content: center;
 }
+.strip-ic {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .strip-t {
   font-size: 15px;
   font-weight: 900;
@@ -920,10 +927,9 @@
   font-size: 13px;
 }
 .carnet-foot {
-  margin: 12px 20px 0;
+  margin: 10px 20px 0;
   font-size: 12px;
   color: var(--muted);
-  text-align: center;
 }
 
 /* ===== Histórico ===== */
@@ -1048,7 +1054,6 @@
   border-radius: 5px;
   margin-left: -3px;
   border: 1.5px solid var(--white);
-  box-shadow: 0 0 0 1px var(--line);
 }
 .logout {
   min-height: 44px;

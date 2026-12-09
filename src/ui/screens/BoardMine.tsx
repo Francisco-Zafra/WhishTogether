@@ -84,14 +84,26 @@ export function SurpriseStrip({ teasers, ambiente }: { teasers: Teaser[]; ambien
     ambiente === 'pixel'
       ? `El próximo se abre en ${occ?.name ?? 'su día'} · ${formatDayMonth(first.expectedDate)}`
       : ambiente === 'fiesta' || ambiente === 'pasteleria'
-        ? `La próxima: ${occName} · ${formatDayMonth(first.expectedDate)}`
+        ? `La próxima, para ${occ?.name ?? 'su día'} · ${formatDayMonth(first.expectedDate)}`
         : `Prevista el ${formatDayMonth(first.expectedDate)}${more > 0 ? ` · y ${more} más` : ''}`;
   const g = deriveTheme(partner.value.accent);
   const vars = { '--g': g.accent, '--g-tint': g.tint, '--g-text': g.accentText, '--g-strong': g.accentStrong };
   return (
     <div class={`strip ${ready ? 'strip--ready' : ''}`} style={vars as Record<string, string>}>
+      {ambiente === 'fiesta' && (
+        <>
+          <span class="strip-confetti" style={{ left: 250, top: 8, width: 8, height: 4, background: '#E9B949', transform: 'rotate(30deg)' }} />
+          <span class="strip-confetti" style={{ left: 280, top: 40, width: 6, height: 6, background: '#FFFFFF' }} />
+          <span class="strip-confetti" style={{ left: 220, top: 46, width: 7, height: 3, background: '#F09A86', transform: 'rotate(-30deg)' }} />
+          <span class="strip-confetti" style={{ left: 300, top: 14, width: 5, height: 5, background: '#F09A86' }} />
+        </>
+      )}
       {ambiente === 'pixel' ? (
         <Svg src={ART.cofre} w={41} h={31} />
+      ) : ambiente === 'fiesta' || ambiente === 'pasteleria' || ambiente === 'acuarela' ? (
+        <span class="strip-ic" aria-hidden="true">
+          <Icon name={ambiente === 'pasteleria' ? 'cake' : 'gift'} size={ambiente === 'acuarela' ? 20 : 22} />
+        </span>
       ) : (
         <div class="strip-stack" aria-hidden="true">
           <span class="s1" />
@@ -105,7 +117,7 @@ export function SurpriseStrip({ teasers, ambiente }: { teasers: Teaser[]; ambien
         <p class="strip-t">{title}</p>
         <p class="strip-s">{sub}</p>
       </div>
-      {ambiente !== 'pixel' && (
+      {(ambiente === 'limpio' || ambiente === 'album' || ambiente === 'pasteleria') && (
         <span class="strip-n" aria-label={plural(sorted.length, 'sorpresa', 'sorpresas')}>
           {sorted.length}
         </span>
