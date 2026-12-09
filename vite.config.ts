@@ -24,7 +24,10 @@ export default defineConfig({
         lang: 'es',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#C24A36',
+        // Android pinta la barra de navegación del sistema con este color y no deja cambiarlo en vivo:
+        // blanco, como la barra inferior de la app, para que sirva a los dos. La barra de arriba la
+        // cambia en vivo el meta theme-color (acento de quien se está viendo).
+        theme_color: '#FFFFFF',
         background_color: '#FFFAF6',
         start_url: base,
         scope: base,
