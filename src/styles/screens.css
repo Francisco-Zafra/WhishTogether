@@ -1608,30 +1608,13 @@
   padding: 0 28px calc(40px + env(safe-area-inset-bottom, 0px));
   gap: 14px;
 }
-.login-dots {
-  position: relative;
-  width: 84px;
-  height: 56px;
+.login-logo {
+  display: block;
+  width: 96px;
+  height: auto;
   margin-bottom: 8px;
 }
-.login-dots span {
-  position: absolute;
-  top: 0;
-  width: 56px;
-  height: 56px;
-  border-radius: 28px;
-}
-.login-dots .a {
-  left: 0;
-  background: #c24a36;
-}
-.login-dots .b {
-  left: 28px;
-  background: #6e4a9a;
-  mix-blend-mode: multiply;
-  opacity: 0.92;
-}
-.login-dots--pulse {
+.login-logo--pulse {
   margin: auto;
   animation: pulse 1.4s ease-in-out infinite;
 }

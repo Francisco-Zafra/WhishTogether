@@ -38,4 +38,24 @@ save(src, 180, 'apple-touch-icon.png')
 save(src, 32, 'favicon-32.png')
 # Maskable: la zona segura es un círculo del 80 %; se reduce para que el lazo no se recorte.
 save(src, 512, 'icon-maskable-512.png', scale=0.86)
+
+
+def logo(src: Image.Image, width: int, path: Path) -> None:
+    """Regalo recortado y con fondo transparente (bordes suavizados convertidos en alfa)."""
+    a = np.array(src).astype(float)
+    bg, fills = COLS[0].astype(float), COLS[1:].astype(float)
+    # Color de relleno más cercano y cuánto se aleja el píxel del fondo hacia él (= alfa).
+    d = np.abs(a[:, :, None, :] - fills[None, None, :, :]).sum(3)
+    f = fills[d.argmin(2)]
+    span = f - bg
+    t = ((a - bg) * span).sum(2) / (span * span).sum(2)
+    alpha = np.clip(t, 0, 1)
+    rgba = np.dstack([f, alpha * 255]).astype('uint8')
+    im = Image.fromarray(rgba, 'RGBA')
+    im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox())
+    h = round(im.height * width / im.width)
+    im.resize((width, h), Image.LANCZOS).save(path, optimize=True)
+
+
+logo(src, 192, ROOT / 'src' / 'assets' / 'gift-logo.png')
 print('Iconos generados en', OUT)

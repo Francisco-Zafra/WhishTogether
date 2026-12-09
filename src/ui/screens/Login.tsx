@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { getRedirectResult, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
 import { auth, googleProvider, isConfigured } from '../../firebase';
 import { authUser, membership, retryMembership } from '../../state/store';
+import giftLogo from '../../assets/gift-logo.png';
 
 const standalone = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -12,10 +13,7 @@ void getRedirectResult(auth).catch((e) => console.warn('Redirección de login', 
 function Brand() {
   return (
     <>
-      <div class="login-dots" aria-hidden="true">
-        <span class="a" />
-        <span class="b" />
-      </div>
+      <img class="login-logo" src={giftLogo} alt="" width={96} height={99} />
       <h1 class="login-title">WishTogether</h1>
     </>
   );
@@ -109,10 +107,7 @@ export function Offline() {
 export function Splash() {
   return (
     <div class="login splash" aria-busy="true" aria-label="Cargando">
-      <div class="login-dots login-dots--pulse" aria-hidden="true">
-        <span class="a" />
-        <span class="b" />
-      </div>
+      <img class="login-logo login-logo--pulse" src={giftLogo} alt="" width={96} height={99} />
       {membership.value === 'loading' && <span class="sr-only">Cargando…</span>}
     </div>
   );
