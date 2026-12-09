@@ -1,0 +1,17 @@
+rules_version = '2';
+// Solo se usa si VITE_IMAGE_STORE=storage.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isMember() {
+      return request.auth != null
+        && request.auth.uid in firestore.get(/databases/(default)/documents/config/members).data.uids;
+    }
+    match /images/{uid}/{file} {
+      allow read: if isMember();
+      allow write: if isMember() && request.auth.uid == uid
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isMember() && request.auth.uid == uid;
+    }
+  }
+}

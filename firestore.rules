@@ -1,0 +1,141 @@
+rules_version = '2';
+
+// WishTogether — reglas de seguridad.
+// Principio: lo que el destinatario no debe ver no está en documentos que pueda leer.
+//  - El contenido de las sorpresas y las ideas vive en private/{uid}/items (solo su dueño).
+//  - teasers/{id} solo admite los campos mínimos (destinatario, autor, ocasión y fecha prevista).
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function members() { return get(/databases/$(db)/documents/config/members).data.uids; }
+    function isMember() { return signedIn() && request.auth.uid in members(); }
+    function me() { return request.auth.uid; }
+    function other() { return members()[0] == me() ? members()[1] : members()[0]; }
+    function rd() { return request.resource.data; }
+
+    function optString(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
+    function optNumber(d, k) { return !(k in d) || d[k] is number; }
+
+    // ---------- config ----------
+    match /config/members {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // ---------- perfiles ----------
+    function userOk(d) {
+      return d.keys().hasOnly(['name', 'avatar', 'quote', 'accent', 'ambiente', 'background',
+                               'backgroundImage', 'titleFont', 'defaultView', 'ficha', 'updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.accent is string && d.accent.matches('^#[0-9A-Fa-f]{6}$')
+        && optString(d, 'quote', 140)
+        && (!('ambiente' in d) || d.ambiente in ['limpio', 'album', 'fiesta', 'pasteleria', 'acuarela', 'pixel'])
+        && (!('background' in d) || d.background in ['liso', 'puntos', 'rayas', 'imagen'])
+        && (!('titleFont' in d) || d.titleFont in ['redondeada', 'elegante', 'mano'])
+        && (!('defaultView' in d) || d.defaultView in ['list', 'grid']);
+    }
+    // El color de acento no puede coincidir con el del otro.
+    function accentFree(d) {
+      let otherPath = /databases/$(db)/documents/users/$(other());
+      return !exists(otherPath) || get(otherPath).data.accent.lower() != d.accent.lower();
+    }
+
+    match /users/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && uid == me() && userOk(rd()) && accentFree(rd());
+      allow delete: if false;
+    }
+
+    // ---------- deseos y sugerencias ----------
+    function wishOk(d) {
+      return d.keys().hasOnly(['owner', 'createdBy', 'status', 'name', 'url', 'imageUrl', 'price',
+                               'currency', 'occasionId', 'notes', 'order', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['owner', 'createdBy', 'status', 'name', 'order'])
+        && d.owner in members() && d.createdBy in members()
+        && d.status in ['active', 'pending']
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 200
+        && d.order is number
+        && optString(d, 'url', 2000) && optString(d, 'notes', 2000) && optNumber(d, 'price')
+        && optString(d, 'imageUrl', 300000);
+    }
+
+    match /wishes/{id} {
+      allow read: if isMember();
+
+      // Crear: en mi lista (active) o en la del otro como sugerencia (pending).
+      allow create: if isMember() && wishOk(rd()) && rd().createdBy == me()
+        && ((rd().owner == me() && rd().status == 'active')
+            || (rd().owner != me() && rd().status == 'pending'));
+
+      // Dueño: todo (aceptar, reordenar, editar). Autor de una sugerencia: editarla mientras siga pendiente.
+      // owner y createdBy son inmutables.
+      allow update: if isMember() && wishOk(rd())
+        && rd().owner == resource.data.owner && rd().createdBy == resource.data.createdBy
+        && ((resource.data.owner == me() && (rd().status == 'active' || rd().status == resource.data.status))
+            || (resource.data.createdBy == me() && resource.data.status == 'pending' && rd().status == 'pending'));
+
+      // Borrar: el dueño; el autor de una sugerencia pendiente; o quien lo regala, solo si en el
+      // mismo batch crea history/{id} (mismo id) con él como giver y el dueño como destinatario.
+      allow delete: if isMember() && (
+        resource.data.owner == me()
+        || (resource.data.createdBy == me() && resource.data.status == 'pending')
+        || (!exists(/databases/$(db)/documents/history/$(id))
+            && existsAfter(/databases/$(db)/documents/history/$(id))
+            && getAfter(/databases/$(db)/documents/history/$(id)).data.giver == me()
+            && getAfter(/databases/$(db)/documents/history/$(id)).data.recipient == resource.data.owner)
+      );
+    }
+
+    // ---------- teasers de sorpresas (lo único que ve el destinatario) ----------
+    function teaserOk(d) {
+      return d.keys().hasOnly(['recipient', 'createdBy', 'occasionId', 'expectedDate', 'createdAt'])
+        && d.keys().hasAll(['recipient', 'createdBy', 'expectedDate'])
+        && d.recipient in members() && d.recipient != d.createdBy
+        && d.expectedDate is timestamp
+        && optString(d, 'occasionId', 200);
+    }
+
+    match /teasers/{id} {
+      allow read: if isMember() && (resource.data.recipient == me() || resource.data.createdBy == me());
+      allow create: if isMember() && teaserOk(rd()) && rd().createdBy == me();
+      allow update: if isMember() && resource.data.createdBy == me() && teaserOk(rd())
+        && rd().createdBy == me() && rd().recipient == resource.data.recipient;
+      allow delete: if isMember() && resource.data.createdBy == me();
+    }
+
+    // ---------- sorpresas e ideas privadas ----------
+    match /private/{uid}/items/{id} {
+      allow read, write: if isMember() && uid == me();
+    }
+
+    // ---------- ocasiones (compartidas) ----------
+    function occasionOk(d) {
+      return d.keys().hasOnly(['name', 'date', 'yearly', 'createdBy', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.date is timestamp && d.yearly is bool;
+    }
+    match /occasions/{id} {
+      allow read, delete: if isMember();
+      allow create, update: if isMember() && occasionOk(rd());
+    }
+
+    // ---------- histórico (compartido) ----------
+    function historyOk(d) {
+      return d.keys().hasOnly(['recipient', 'giver', 'name', 'url', 'imageUrl', 'price', 'occasionId',
+                               'occasionName', 'deliveredAt', 'wasSurprise', 'createdAt'])
+        && d.recipient in members() && d.giver in members()
+        && d.name is string && d.name.size() > 0
+        && d.deliveredAt is timestamp && d.wasSurprise is bool;
+    }
+    match /history/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && historyOk(rd()) && rd().giver == me() && rd().recipient != me();
+      // Solo se puede cambiar la fecha de entrega.
+      allow update: if isMember()
+        && rd().diff(resource.data).affectedKeys().hasOnly(['deliveredAt'])
+        && rd().deliveredAt is timestamp;
+      allow delete: if false;
+    }
+  }
+}

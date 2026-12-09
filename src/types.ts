@@ -1,0 +1,124 @@
+export type Uid = string;
+
+export type AvatarKind = 'initial' | 'photo' | 'icon';
+export interface Avatar {
+  kind: AvatarKind;
+  /** photo: URL de imagen; icon: nombre del icono */
+  value?: string;
+}
+
+export type Ambiente = 'limpio' | 'album' | 'fiesta' | 'pasteleria' | 'acuarela' | 'pixel';
+export type Background = 'liso' | 'puntos' | 'rayas' | 'imagen';
+export type TitleFont = 'redondeada' | 'elegante' | 'mano';
+export type ViewMode = 'list' | 'grid';
+
+export interface FichaColor {
+  name: string;
+  hex: string;
+}
+
+export interface Ficha {
+  sizes: { ropa: string; calzado: string; anillo: string };
+  colors: FichaColor[];
+  brands: string[];
+  dontWant: string[];
+  alreadyHave: string[];
+  updatedAt?: Date;
+}
+
+export interface UserProfile {
+  uid: Uid;
+  name: string;
+  avatar: Avatar;
+  quote?: string;
+  accent: string;
+  ambiente: Ambiente;
+  background: Background;
+  backgroundImage?: string;
+  titleFont: TitleFont;
+  defaultView: ViewMode;
+  ficha: Ficha;
+  /** true si el documento aún no existe (perfil por defecto) */
+  placeholder?: boolean;
+}
+
+export type WishStatus = 'active' | 'pending';
+
+export interface Wish {
+  id: string;
+  owner: Uid;
+  createdBy: Uid;
+  status: WishStatus;
+  name: string;
+  url?: string;
+  imageUrl?: string;
+  /** céntimos */
+  price?: number;
+  currency: 'EUR';
+  occasionId?: string;
+  notes?: string;
+  order: number;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface Occasion {
+  id: string;
+  name: string;
+  date: Date;
+  yearly: boolean;
+  createdBy?: Uid;
+}
+
+export interface Teaser {
+  id: string;
+  recipient: Uid;
+  createdBy: Uid;
+  occasionId?: string;
+  expectedDate: Date;
+}
+
+export interface Surprise {
+  id: string;
+  kind: 'surprise';
+  recipient: Uid;
+  name: string;
+  url?: string;
+  imageUrl?: string;
+  price?: number;
+  occasionId?: string;
+  notes?: string;
+  teaserId: string;
+  expectedDate?: Date;
+  createdAt?: Date;
+}
+
+export interface Idea {
+  id: string;
+  kind: 'idea';
+  recipient: Uid;
+  text: string;
+  createdAt?: Date;
+}
+
+export type PrivateItem = Surprise | Idea;
+
+export interface HistoryItem {
+  id: string;
+  recipient: Uid;
+  giver: Uid;
+  name: string;
+  url?: string;
+  imageUrl?: string;
+  price?: number;
+  occasionId?: string;
+  occasionName?: string;
+  deliveredAt: Date;
+  wasSurprise: boolean;
+  createdAt?: Date;
+}
+
+export interface Members {
+  uids: Uid[];
+  emails: string[];
+}
