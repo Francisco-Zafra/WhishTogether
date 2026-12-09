@@ -11,7 +11,6 @@ import macaronLavanda from '../../assets/ambientes/pasteleria/macaron-lavanda.sv
 import donut from '../../assets/ambientes/pasteleria/donut.svg?raw';
 import magdalena from '../../assets/ambientes/pasteleria/magdalena.svg?raw';
 import tarta from '../../assets/ambientes/pasteleria/tarta.svg?raw';
-import toldo from '../../assets/ambientes/pasteleria/toldo-feston.svg?raw';
 import separador from '../../assets/ambientes/pasteleria/separador-feston.svg?raw';
 import glaseado from '../../assets/ambientes/pasteleria/glaseado.svg?raw';
 import destello from '../../assets/ambientes/pixel/destello.svg?raw';
@@ -20,7 +19,7 @@ import moneda from '../../assets/ambientes/pixel/moneda.svg?raw';
 import estrella from '../../assets/ambientes/pixel/estrella.svg?raw';
 import mas from '../../assets/ambientes/pixel/mas.svg?raw';
 
-export const ART = { cofre, moneda, estrella, mas, separador, glaseado, toldo };
+export const ART = { cofre, moneda, estrella, mas, separador, glaseado };
 
 export function Svg({ src, size, w, h, rotate, class: cls, style }: {
   src: string;
@@ -98,7 +97,7 @@ export function PasteleriaAwning() {
   return (
     <div class="awning" aria-hidden="true">
       <div class="awning-stripes" />
-      <Svg src={toldo} class="awning-scallop" w="100%" h={13} />
+      <div class="awning-scallop" />
     </div>
   );
 }

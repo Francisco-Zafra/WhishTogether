@@ -284,8 +284,12 @@
   height: 30px;
   background: repeating-linear-gradient(90deg, #f7d4c9 0 26px, #fff9f5 26px 52px);
 }
+/* Festón con el mismo periodo (52 px) que las rayas: queda alineado a cualquier ancho. */
 .awning-scallop {
-  display: block !important;
+  height: 13px;
+  background:
+    radial-gradient(circle at 13px 0, #f7d4c9 12.5px, transparent 13px) 0 0 / 52px 13px repeat-x,
+    radial-gradient(circle at 39px 0, #fff9f5 12.5px, transparent 13px) 0 0 / 52px 13px repeat-x;
   filter: drop-shadow(0 1px 1px rgba(176, 122, 104, 0.12));
 }
 [data-ambiente='pasteleria'] .hdr {
