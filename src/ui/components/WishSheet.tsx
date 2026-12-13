@@ -5,6 +5,7 @@ import { profileOf } from '../../state/store';
 import { Avatar, Sheet, Thumb } from './common';
 import { Icon } from './Icon';
 import { openGift } from './GiftSheet';
+import { openLightbox } from './Lightbox';
 import { occasionName } from './WishItems';
 import { themeVars } from './Themed';
 
@@ -34,7 +35,11 @@ export function WishSheet() {
       <Sheet open={!!w} onClose={close} labelledBy="wish-t">
         {w && (
           <>
-            {w.imageUrl && <Thumb src={w.imageUrl} class="wsheet-img" radius={16} />}
+            {w.imageUrl && (
+              <button type="button" class="wsheet-img-btn" aria-label={`Ver la foto de ${w.name} en grande`} onClick={() => openLightbox(w.imageUrl!, w.name)}>
+                <Thumb src={w.imageUrl} class="wsheet-img" radius={16} />
+              </button>
+            )}
             <div class="minw0">
               <h2 id="wish-t" class="sheet-title">{w.name}</h2>
               {meta && <p class="sheet-sub">{meta}</p>}
