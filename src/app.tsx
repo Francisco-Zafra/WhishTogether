@@ -3,6 +3,7 @@ import { route, tabOf } from './state/router';
 import { BottomNav, FlipCard, PixelDialogView, Toast } from './ui/components/Shell';
 import { Themed, themeVars } from './ui/components/Themed';
 import { GiftSheet } from './ui/components/GiftSheet';
+import { WishSheet } from './ui/components/WishSheet';
 import { Login, NotAllowed, Offline, Splash } from './ui/screens/Login';
 import { BoardMine } from './ui/screens/BoardMine';
 import { BoardPartner } from './ui/screens/BoardPartner';
@@ -66,6 +67,7 @@ export function App() {
           <BottomNav />
         </div>
       )}
+      <WishSheet />
       <GiftSheet />
       <Toast />
       <PixelDialogView />

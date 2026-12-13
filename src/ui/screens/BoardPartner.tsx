@@ -10,6 +10,7 @@ import { Empty, IconButton, OnlyYou, SectionHeader, Thumb, ViewToggle } from '..
 import { Icon } from '../components/Icon';
 import { WishCollection, occasionName } from '../components/WishItems';
 import { openGift } from '../components/GiftSheet';
+import { openWish } from '../components/WishSheet';
 import { dupSourcesFor } from '../components/dups';
 import { slideOut } from '../components/effects';
 import { BoardHeader } from './BoardMine';
@@ -156,6 +157,7 @@ export function BoardPartner() {
                 items={theirs}
                 view={view}
                 ambiente={amb}
+                onOpen={openWish}
                 onGift={(w, el) => openGift({ kind: 'wish', item: w, el })}
               />
             </div>
