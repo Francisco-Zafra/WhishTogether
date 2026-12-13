@@ -1,5 +1,6 @@
 // Detección de duplicados (solo en cliente y solo para quien prepara la sorpresa).
 import { jaccard, levenshtein, tokens } from './text';
+import { cleanUrl } from './format';
 
 /**
  * Normaliza una URL para comparar productos: quita query/fragment, "www.", barra final y
@@ -7,7 +8,7 @@ import { jaccard, levenshtein, tokens } from './text';
  */
 export function normalizeUrl(raw: string | undefined | null): string | null {
   if (!raw) return null;
-  let s = raw.trim();
+  let s = cleanUrl(raw);
   if (!s) return null;
   if (!/^[a-z]+:\/\//i.test(s)) s = 'https://' + s;
   let u: URL;

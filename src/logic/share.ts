@@ -1,4 +1,5 @@
 // Parseo de lo que llega desde otras apps (Web Share Target).
+import { cleanUrl } from './format';
 
 export interface SharedInput {
   title?: string | null;
@@ -26,11 +27,8 @@ export function parseEuroAmount(s: string): number | undefined {
 export function parseShared(input: SharedInput): SharedDraft {
   const title = (input.title ?? '').trim();
   const text = (input.text ?? '').trim();
-  let url = (input.url ?? '').trim();
-  if (!url) {
-    const m = text.match(URL_RE);
-    if (m) url = m[0].replace(/[).,;]+$/, '');
-  }
+  let url = cleanUrl(input.url);
+  if (!url) url = cleanUrl(text.match(URL_RE)?.[0]);
   let name = title;
   if (!name) {
     const firstLine = text

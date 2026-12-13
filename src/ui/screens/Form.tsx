@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Surprise, Wish } from '../../types';
 import {
-  formatDayMonth, formatPriceInput, fromInputDate, hostOf, parsePriceInput, toInputDate,
+  cleanUrl, formatDayMonth, formatPriceInput, fromInputDate, hostOf, parsePriceInput, toInputDate,
 } from '../../logic/format';
 import { occasionLabel, upcoming } from '../../logic/occasions';
 import { duplicateMessage, findDuplicate } from '../../logic/duplicates';
@@ -178,7 +178,7 @@ export function Form() {
     if (imgBusy) return setErr('Espera a que termine de cargar la imagen');
     const input: WishInput = {
       name: n,
-      url: url.trim() || undefined,
+      url: cleanUrl(url) || undefined,
       imageUrl: imageUrl || undefined,
       price,
       occasionId: occasionId || undefined,
@@ -436,6 +436,7 @@ export function Form() {
                     placeholder="Opcional"
                     value={url}
                     onInput={(e) => setUrl((e.target as HTMLInputElement).value)}
+                    onBlur={() => setUrl(cleanUrl(url))}
                   />
                 </div>
               </div>

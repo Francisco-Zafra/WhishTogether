@@ -69,7 +69,20 @@ export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-export function hostOf(url: string): string {
+const URL_IN_TEXT = /https?:\/\/[^\s<>"']+/i;
+
+/**
+ * Deja solo la URL. Las apps suelen compartir "Nombre del producto https://amzn.eu/d/…",
+ * y si eso se pega en el campo del enlace se guarda entero.
+ */
+export function cleanUrl(raw: string | undefined | null): string {
+  const s = (raw ?? '').trim();
+  const m = s.match(URL_IN_TEXT);
+  return m ? m[0].replace(/[).,;]+$/, '') : s;
+}
+
+export function hostOf(raw: string): string {
+  const url = cleanUrl(raw);
   try {
     return new URL(/^[a-z]+:\/\//i.test(url) ? url : 'https://' + url).hostname.replace(/^www\./, '');
   } catch {
@@ -77,7 +90,8 @@ export function hostOf(url: string): string {
   }
 }
 
-export function ensureProtocol(url: string): string {
+export function ensureProtocol(raw: string): string {
+  const url = cleanUrl(raw);
   return /^[a-z]+:\/\//i.test(url) ? url : 'https://' + url;
 }
 

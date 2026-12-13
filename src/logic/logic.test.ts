@@ -4,7 +4,7 @@ import { orderBetween, orderForMove, orderAtEnd } from './order';
 import { daysUntil, isArchived, missingYearly, occasionLabel, yearlyId } from './occasions';
 import { parseShared, parseEuroAmount } from './share';
 import { contrast, deriveTheme, PALETTE } from './color';
-import { formatPrice, parsePriceInput, formatDayMonth } from './format';
+import { cleanUrl, ensureProtocol, formatPrice, parsePriceInput, formatDayMonth } from './format';
 
 describe('normalizeUrl', () => {
   it('quita query, fragment, www y barra final', () => {
@@ -15,6 +15,12 @@ describe('normalizeUrl', () => {
     expect(normalizeUrl('https://www.amazon.es/Sony-WH-1000XM5/dp/B09Y2MYL5C/ref=sr_1_1?k=x')).toBe('amazon:B09Y2MYL5C');
     expect(normalizeUrl('https://amazon.es/gp/product/b09y2myl5c')).toBe('amazon:B09Y2MYL5C');
     expect(normalizeUrl('amazon.es/dp/B09Y2MYL5C')).toBe('amazon:B09Y2MYL5C');
+  });
+  it('saca la URL de un texto compartido', () => {
+    expect(normalizeUrl('Calentador de manos 3000mAH https://amzn.eu/d/0eptisHX')).toBe('amzn.eu/d/0eptisHX');
+    expect(cleanUrl('YOOKESEN Calentador, Golf, Camping https://amzn.eu/d/0eptisHX')).toBe('https://amzn.eu/d/0eptisHX');
+    expect(ensureProtocol('Calentador https://amzn.eu/d/x.')).toBe('https://amzn.eu/d/x');
+    expect(ensureProtocol('example.com/a')).toBe('https://example.com/a');
   });
   it('vacío → null', () => {
     expect(normalizeUrl('')).toBeNull();
