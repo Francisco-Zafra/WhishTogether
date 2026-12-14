@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Ficha as FichaT, FichaColor, FichaList, UserProfile } from '../../types';
 import { updateFicha } from '../../data/users';
 import { reportError } from '../../state/store';
-import { Avatar, IconButton } from '../components/common';
+import { Avatar, IconButton, SettingsButton } from '../components/common';
 import { Icon } from '../components/Icon';
 import { ViewingBar } from '../components/Shell';
 
@@ -251,6 +251,7 @@ export function FichaView({ profile, editable }: { profile: UserProfile; editabl
           <h1 class="hdr-title board-title">{editable ? 'Mi ficha' : `Ficha de ${profile.name}`}</h1>
           <p class="hdr-sub">{editable ? 'Para que acierten contigo' : 'Tallas y gustos'}</p>
         </div>
+        <SettingsButton />
       </header>
       <article class="carnet">
         <div class="carnet-head">

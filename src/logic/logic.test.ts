@@ -5,6 +5,9 @@ import { daysUntil, isArchived, missingYearly, occasionLabel, yearlyId } from '.
 import { parseShared, parseEuroAmount } from './share';
 import { contrast, deriveTheme, PALETTE } from './color';
 import { cleanUrl, ensureProtocol, formatPrice, parsePriceInput, formatDayMonth } from './format';
+import { commonOccasion, ordersAfterSeparate, packSummary, piecesByPack, topLevel } from './packs';
+import type { Wish } from '../types';
+import { cleanRoom, commonRoom, homeListText, roomCounts, roomIcon, roomOptions } from './home';
 
 describe('normalizeUrl', () => {
   it('quita query, fragment, www y barra final', () => {
@@ -148,5 +151,76 @@ describe('formato', () => {
   });
   it('fechas', () => {
     expect(formatDayMonth(new Date(2027, 0, 6))).toBe('6 ene');
+  });
+});
+
+describe('packs', () => {
+  const w = (id: string, order: number, extra: Partial<Wish> = {}): Wish => ({
+    id, owner: 'a', createdBy: 'a', status: 'active', name: id, currency: 'EUR', order, ...extra,
+  });
+  it('las piezas no salen sueltas y se agrupan por pack, en orden', () => {
+    const list = [w('pk', 5, { kind: 'pack' }), w('b', 9, { packId: 'pk' }), w('a', 2, { packId: 'pk' }), w('x', 7)];
+    expect(topLevel(list).map((x) => x.id)).toEqual(['pk', 'x']);
+    expect(piecesByPack(list).get('pk')?.map((x) => x.id)).toEqual(['a', 'b']);
+  });
+  it('resumen: suma los precios conocidos y toma hasta 4 fotos', () => {
+    expect(packSummary([{ price: 1200 }, { price: 800, imageUrl: 'i1' }, {}])).toEqual({ count: 3, price: 2000, images: ['i1'] });
+    expect(packSummary([{}, {}]).price).toBeUndefined();
+    expect(packSummary(Array.from({ length: 6 }, (_, i) => ({ imageUrl: `i${i}` }))).images).toHaveLength(4);
+  });
+  it('ocasión común solo si todas coinciden', () => {
+    expect(commonOccasion([{ occasionId: 'nav' }, { occasionId: 'nav' }])).toBe('nav');
+    expect(commonOccasion([{ occasionId: 'nav' }, {}])).toBeUndefined();
+  });
+  it('al separar, las piezas quedan entre el pack y el siguiente', () => {
+    expect(ordersAfterSeparate(1000, 2000, 4)).toEqual([1000, 1250, 1500, 1750]);
+    const end = ordersAfterSeparate(1000, undefined, 2);
+    expect(end[0]).toBe(1000);
+    expect(end[1]).toBeGreaterThan(1000);
+  });
+});
+
+describe('casa: habitaciones', () => {
+  it('reconoce habitaciones sin importar mayúsculas ni tildes', () => {
+    expect(cleanRoom('  salon ')).toBe('Salón');
+    expect(cleanRoom('BAÑO')).toBe('Baño');
+    expect(cleanRoom('sala  de juegos')).toBe('Sala de juegos');
+    expect(cleanRoom('   ')).toBeUndefined();
+    expect(cleanRoom('despacho', ['Despacho'])).toBe('Despacho');
+  });
+
+  it('elige icono por nombre y uno genérico para las inventadas', () => {
+    expect(roomIcon('Salón')).toBe('sofa');
+    expect(roomIcon('cocina')).toBe('utensils');
+    expect(roomIcon('Sala de juegos')).toBe('home');
+  });
+
+  it('cuenta las cosas por habitación y añade las nuevas al final', () => {
+    const items = [{ room: 'Cocina' }, { room: 'cocina' }, { room: 'Despacho' }, {}];
+    expect(roomCounts(items)).toEqual([{ room: 'Cocina', count: 2 }, { room: 'Despacho', count: 1 }]);
+    expect(roomOptions(items).slice(-1)).toEqual(['Despacho']);
+  });
+
+  it('un pack toma la habitación solo si todas sus piezas la comparten', () => {
+    expect(commonRoom([{ room: 'Cocina' }, { room: 'Cocina' }])).toBe('Cocina');
+    expect(commonRoom([{ room: 'Cocina' }, { room: 'Baño' }])).toBeUndefined();
+    expect(commonRoom([{ room: 'Cocina' }, {}])).toBeUndefined();
+  });
+
+  it('el texto para compartir lleva precio, enlace y las piezas de los packs', () => {
+    const w = (o: Partial<Wish>): Wish => ({ id: 'x', owner: 'casa', createdBy: 'a', status: 'active', name: '', currency: 'EUR', order: 0, ...o });
+    const items = [
+      w({ id: 'a', name: 'Sofá', price: 89900, room: 'Salón', url: 'https://ej.com/sofa' }),
+      w({ id: 'p', name: 'Menaje', kind: 'pack' }),
+    ];
+    const pieces = new Map([['p', [w({ name: 'Sartenes', price: 1200, packId: 'p' }), w({ name: 'Vasos', packId: 'p' })]]]);
+    const text = homeListText(items, pieces);
+    expect(text.split('\n')[0]).toBe('Nuestra casa');
+    expect(text).toContain('1. Sofá · 899');
+    expect(text).toContain('(Salón)');
+    expect(text).toContain('https://ej.com/sofa');
+    expect(text).toContain('2. Menaje · 12');
+    expect(text).toContain('   - Vasos');
+    expect(homeListText(items.slice(0, 1), pieces, 'Salón')).not.toContain('(Salón)');
   });
 });

@@ -1,6 +1,7 @@
 import { addDoc, deleteDoc, deleteField, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import { db, refs } from '../firebase';
 import { orderAtEnd, rebalance } from '../logic/order';
+import { HOME } from '../logic/home';
 import type { Wish } from '../types';
 import { compact, ts } from './convert';
 
@@ -11,15 +12,18 @@ export interface WishInput {
   price?: number;
   occasionId?: string;
   notes?: string;
+  /** Solo en casa. */
+  room?: string;
 }
 
-/** Deseo en mi lista (active) o sugerencia en la del otro (pending). */
-export async function addWish(me: string, owner: string, input: WishInput, existingOrders: number[]): Promise<string> {
+/** Deseo en mi lista o en la de casa (active), o sugerencia en la del otro (pending). */
+/** Con `packId`, el deseo nace como pieza de ese pack (en mi lista o en la de casa). */
+export async function addWish(me: string, owner: string, input: WishInput, existingOrders: number[], packId?: string): Promise<string> {
   const ref = await addDoc(refs.wishes(), {
-    ...compact({ ...input }),
+    ...compact({ ...input, packId }),
     owner,
     createdBy: me,
-    status: owner === me ? 'active' : 'pending',
+    status: owner === me || owner === HOME ? 'active' : 'pending',
     currency: 'EUR',
     order: orderAtEnd(existingOrders),
     createdAt: serverTimestamp(),
@@ -31,7 +35,7 @@ export async function addWish(me: string, owner: string, input: WishInput, exist
 export async function updateWish(wish: Wish, input: WishInput): Promise<void> {
   // Reescribimos los opcionales: vacío = borrar el campo.
   const data: Record<string, unknown> = { name: input.name, updatedAt: serverTimestamp() };
-  for (const k of ['url', 'imageUrl', 'price', 'occasionId', 'notes'] as const) {
+  for (const k of ['url', 'imageUrl', 'price', 'occasionId', 'notes', 'room'] as const) {
     const v = input[k];
     data[k] = v === undefined || v === '' ? deleteField() : v;
   }
@@ -62,8 +66,11 @@ export async function rebalanceWishes(idsInOrder: string[]): Promise<void> {
   await batch.commit();
 }
 
-/** Regalado: crea history/{id} (mismo id que el deseo) y borra el deseo en un batch. */
-export async function markWishGiven(me: string, wish: Wish, deliveredAt: Date, occasionName?: string): Promise<void> {
+/**
+ * Regalado (o conseguido, en casa): crea history/{id} (mismo id que el deseo) y borra el deseo
+ * en un batch. `from`: en casa, de parte de quién llegó.
+ */
+export async function markWishGiven(me: string, wish: Wish, deliveredAt: Date, occasionName?: string, from?: string): Promise<void> {
   const batch = writeBatch(db);
   batch.set(refs.historyItem(wish.id), {
     ...compact({
@@ -73,6 +80,7 @@ export async function markWishGiven(me: string, wish: Wish, deliveredAt: Date, o
       price: wish.price,
       occasionId: wish.occasionId,
       occasionName,
+      from,
     }),
     recipient: wish.owner,
     giver: me,

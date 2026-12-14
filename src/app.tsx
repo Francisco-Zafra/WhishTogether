@@ -1,10 +1,11 @@
-import { authUser, dataReady, me, membership, partner, shownProfile, viewing } from './state/store';
+import { authUser, dataReady, homeProfile, me, membership, partner, shownProfile, viewing } from './state/store';
 import { route, tabOf } from './state/router';
 import { BottomNav, FlipCard, PixelDialogView, Toast } from './ui/components/Shell';
 import { Themed, themeVars } from './ui/components/Themed';
 import { GiftSheet } from './ui/components/GiftSheet';
 import { WishSheet } from './ui/components/WishSheet';
 import { Lightbox } from './ui/components/Lightbox';
+import { PackSheet } from './ui/components/PackSheets';
 import { Login, NotAllowed, Offline, Splash } from './ui/screens/Login';
 import { BoardMine } from './ui/screens/BoardMine';
 import { BoardPartner } from './ui/screens/BoardPartner';
@@ -31,6 +32,8 @@ function Screen() {
           back={<Themed profile={partner.value}><FichaView profile={partner.value} editable={false} /></Themed>}
         />
       );
+    case 'casa':
+      return <Themed profile={homeProfile} class="themed--casa"><BoardMine home /></Themed>;
     case 'historico':
       return <History />;
     case 'ajustes':
@@ -69,6 +72,7 @@ export function App() {
         </div>
       )}
       <WishSheet />
+      <PackSheet />
       <GiftSheet />
       <Lightbox />
       <Toast />

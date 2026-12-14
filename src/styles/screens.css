@@ -1752,3 +1752,367 @@
   width: 100%;
   margin-top: 8px;
 }
+
+/* ===== Packs ===== */
+.pack-thumb {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.pack-thumb img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.pack-thumb--1 img {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+}
+.pack-thumb--2 img {
+  grid-row: 1 / -1;
+}
+.pack-thumb--3 img:first-child {
+  grid-row: 1 / -1;
+}
+.pack-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  background: var(--tint, var(--chip-bg));
+  color: var(--accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wtile-pieces {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Selección para juntar */
+.sel-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  border: 2px solid var(--line);
+  background: var(--white);
+  color: var(--white);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.sel-mark.is-on {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+.wtile .sel-mark {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+}
+.wrow.is-selected .wthumb,
+.wtile.is-selected .wtile-open {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+.hint--strong {
+  color: var(--accent-text);
+  font-weight: 800;
+}
+.select-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  margin: 0 16px;
+  padding: 8px;
+  border-radius: 30px;
+  background: var(--white);
+  box-shadow: 0 8px 24px rgba(59, 43, 43, 0.22);
+  display: flex;
+  gap: 8px;
+}
+.select-bar .btn {
+  min-width: 0;
+}
+
+/* Hojas del pack */
+.sheet-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pack-name {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-bottom: 2px solid var(--accent);
+  background: transparent;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+  outline: none;
+}
+.pack-title {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.pack-occ + .pack-pieces {
+  border-top: 0;
+  margin-top: -14px;
+}
+.pack-occ {
+  padding: 6px 0;
+}
+.pack-pieces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.pack-pieces > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pack-pieces > li.pack-piece--ro {
+  align-items: flex-start;
+  padding: 12px 0;
+}
+.pack-piece-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pack-piece-t .row-name {
+  white-space: normal;
+}
+.pack-piece-notes {
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wsheet-img-btn--sm {
+  width: auto;
+  flex-shrink: 0;
+}
+.pack-add {
+  align-self: flex-start;
+  color: var(--accent-text);
+}
+.danger-link.pack-del {
+  margin-top: 0;
+  align-self: center;
+}
+
+/* Histórico: pack con sus piezas */
+.hrow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.hrow-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hpack-toggle {
+  margin-top: 2px;
+  padding: 0;
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hpack-pieces {
+  margin: 0 0 0 60px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hpack-pieces li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+/* ---------- Casa: «de parte de» al marcar conseguido ---------- */
+.gift-from {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-text);
+  text-align: right;
+}
+.gift-from::placeholder {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* ---------- Casa: habitaciones ---------- */
+.room-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--room-bg, var(--tint));
+  color: var(--room-fg, var(--accent-text));
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+.wrow-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 2px;
+}
+.wtile-tags {
+  margin-top: 4px;
+}
+.room-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pack-room {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 0 12px;
+}
+.room-chip {
+  height: 32px;
+  padding: 0 11px;
+  gap: 5px;
+}
+.room-chip--add {
+  color: var(--muted);
+  border-style: dashed;
+}
+.room-new input {
+  height: 32px;
+  width: 130px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1px solid var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--ink);
+}
+.chip .room-n {
+  margin-left: 3px;
+  opacity: 0.6;
+  font-weight: 700;
+}
+.home-share {
+  display: flex;
+  justify-content: center;
+  padding: 18px 20px 8px;
+}
+
+/* Chips de habitación: el icono con su color; elegida, con su fondo suave. */
+.room-chip svg {
+  color: var(--room-fg, currentColor);
+}
+.room-chip[aria-pressed='true'] {
+  background: var(--room-bg, var(--ink));
+  color: var(--room-fg, var(--white));
+  border-color: color-mix(in srgb, var(--room-fg, var(--ink)) 45%, transparent);
+}
+.room-chip--add svg {
+  color: currentColor;
+}
+
+/* ---------- Casa: aspecto de hogar ---------- */
+/* Crema cálido con un enrejado muy suave, como papel pintado. */
+.themed.themed--casa {
+  --amb-bg: #FBF5EA;
+  --line: #EEE3D3;
+  --chip-bg: #F3EADC;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(90, 138, 94, 0.055) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(-45deg, rgba(90, 138, 94, 0.055) 0 1px, transparent 1px 26px);
+}
+.themed.themed--casa .board-title {
+  color: #2F4A33;
+}
+.themed.themed--casa .hdr-av {
+  box-shadow: 0 0 0 3px #FBF5EA, 0 0 0 5px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+/* Cada cosa, una tarjeta. */
+.themed.themed--casa .wlist {
+  padding: 4px 16px 0;
+}
+.themed.themed--casa .wrow {
+  background: #FFFDF8;
+  border: 0;
+  border-radius: 18px;
+  padding: 10px 10px 10px 4px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 0 rgba(74, 58, 54, 0.06), 0 4px 14px -8px rgba(74, 58, 54, 0.22);
+}
+.themed.themed--casa .wrow:last-child {
+  border-bottom: 0;
+}
+.themed.themed--casa .wnum {
+  color: color-mix(in srgb, var(--accent) 70%, #4A3A36);
+}
+.themed.themed--casa .wtile-frame {
+  background: #FFFDF8;
+  border-radius: 16px;
+  padding: 6px 6px 8px;
+  box-shadow: 0 1px 0 rgba(74, 58, 54, 0.06), 0 4px 14px -8px rgba(74, 58, 54, 0.22);
+}
+.themed.themed--casa .gift-btn {
+  background: color-mix(in srgb, var(--accent) 10%, #FFFFFF);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.themed.themed--casa .mini-btn {
+  background: #FFFDF8;
+}
+.cozy-house {
+  margin: 4px 0 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.cozy-house figcaption {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--accent) 75%, #4A3A36);
+}

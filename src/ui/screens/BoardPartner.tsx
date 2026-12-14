@@ -2,6 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { Surprise, ViewMode, Wish } from '../../types';
 import { formatDayMonth, formatPrice, hostOf, ensureProtocol } from '../../logic/format';
 import { duplicateMessage, findDuplicate } from '../../logic/duplicates';
+import { topLevel } from '../../logic/packs';
 import { addIdea, deleteIdea } from '../../data/surprises';
 import { deleteWish } from '../../data/wishes';
 import { ideas, meUid, partner, partnerUid, reportError, showToast, surprises, wishes } from '../../state/store';
@@ -113,7 +114,7 @@ export function BoardPartner() {
   const [view, setView] = useState<ViewMode>(p.defaultView);
   const sugRefs = useRef<Record<string, HTMLLIElement | null>>({});
 
-  const theirs = wishes.value.filter((w) => w.owner === uid && w.status === 'active').sort((a, b) => a.order - b.order);
+  const theirs = topLevel(wishes.value.filter((w) => w.owner === uid && w.status === 'active')).sort((a, b) => a.order - b.order);
   const mySuggestions = wishes.value.filter((w) => w.owner === uid && w.status === 'pending' && w.createdBy === meUid.value);
   const mySurprises = surprises.value
     .filter((s) => s.recipient === uid)

@@ -168,6 +168,67 @@ describe('deseos y sugerencias', () => {
   });
 });
 
+describe('packs', () => {
+  const piece = (id: string, order: number) =>
+    setDoc(doc(as(BEA), 'wishes', id), { owner: BEA, createdBy: BEA, status: 'active', name: id, order });
+
+  it('el dueño junta sus deseos en un pack', async () => {
+    await piece('p1', 1);
+    await piece('p2', 2);
+    const db = as(BEA);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'wishes/pk'), { owner: BEA, createdBy: BEA, status: 'active', kind: 'pack', name: 'Kit', order: 1 });
+    batch.update(doc(db, 'wishes/p1'), { packId: 'pk' });
+    batch.update(doc(db, 'wishes/p2'), { packId: 'pk' });
+    await assertSucceeds(batch.commit());
+  });
+
+  it('un pack no lleva enlace, foto ni precio propios', async () => {
+    await assertFails(setDoc(doc(as(BEA), 'wishes/pk'), {
+      owner: BEA, createdBy: BEA, status: 'active', kind: 'pack', name: 'Kit', order: 1, price: 100,
+    }));
+    await assertFails(setDoc(doc(as(BEA), 'wishes/pk'), {
+      owner: BEA, createdBy: BEA, status: 'active', kind: 'otro', name: 'Kit', order: 1,
+    }));
+  });
+
+  it('una sugerencia no puede ser un pack ni una pieza', async () => {
+    await assertFails(setDoc(doc(as(ANA), 'wishes/s'), {
+      owner: BEA, createdBy: ANA, status: 'pending', kind: 'pack', name: 'Kit', order: 1,
+    }));
+    await assertFails(setDoc(doc(as(ANA), 'wishes/s'), {
+      owner: BEA, createdBy: ANA, status: 'pending', packId: 'w1', name: 'Té', order: 1,
+    }));
+  });
+
+  it('el otro no puede meter deseos ajenos en un pack', async () => {
+    await assertFails(updateDoc(doc(as(ANA), 'wishes/w1'), { packId: 'pk' }));
+  });
+
+  it('quien regala un pack de 4 piezas lo pasa al histórico en un batch', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'wishes/pk'), { owner: BEA, createdBy: BEA, status: 'active', kind: 'pack', name: 'Kit', order: 1 });
+      for (const id of ['p1', 'p2', 'p3', 'p4']) {
+        await setDoc(doc(db, 'wishes', id), { owner: BEA, createdBy: BEA, status: 'active', name: id, order: 1, packId: 'pk' });
+      }
+    });
+    const db = as(ANA);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'history/pk'), {
+      recipient: BEA, giver: ANA, name: 'Kit', deliveredAt: when, wasSurprise: false, pieceCount: 4,
+    });
+    for (const id of ['p1', 'p2', 'p3', 'p4']) {
+      batch.set(doc(db, 'history', id), {
+        recipient: BEA, giver: ANA, name: id, deliveredAt: when, wasSurprise: false, packId: 'pk',
+      });
+      batch.delete(doc(db, 'wishes', id));
+    }
+    batch.delete(doc(db, 'wishes/pk'));
+    await assertSucceeds(batch.commit());
+  });
+});
+
 describe('histórico', () => {
   it('solo se puede cambiar la fecha de entrega', async () => {
     const db = as(BEA);
@@ -196,5 +257,58 @@ describe('perfiles', () => {
 
   it('no se puede escribir el perfil del otro', async () => {
     await assertFails(updateDoc(doc(as(ANA), 'users', BEA), { name: 'Hack' }));
+  });
+});
+
+describe('casa (lista común)', () => {
+  const casa = (extra: Record<string, unknown> = {}) => ({
+    owner: 'casa', createdBy: ANA, status: 'active', name: 'Sofá', order: 1024, ...extra,
+  });
+
+  it('cualquiera de los dos crea, edita y borra lo de casa', async () => {
+    await assertSucceeds(setDoc(doc(as(ANA), 'wishes/c1'), casa()));
+    await assertSucceeds(updateDoc(doc(as(BEA), 'wishes/c1'), { name: 'Sofá cama', order: 2048 }));
+    await assertSucceeds(deleteDoc(doc(as(BEA), 'wishes/c1')));
+  });
+
+  it('la habitación solo vale en lo de casa', async () => {
+    await assertSucceeds(setDoc(doc(as(ANA), 'wishes/c1'), casa({ room: 'Salón' })));
+    await assertFails(setDoc(doc(as(ANA), 'wishes/w9'), {
+      owner: ANA, createdBy: ANA, status: 'active', name: 'Libro', order: 1, room: 'Salón',
+    }));
+    await assertFails(updateDoc(doc(as(BEA), 'wishes/c1'), { room: 'x'.repeat(41) }));
+  });
+
+  it('en casa no hay sugerencias pendientes', async () => {
+    await assertFails(setDoc(doc(as(ANA), 'wishes/c1'), casa({ status: 'pending' })));
+  });
+
+  it('no se puede crear en nombre del otro ni cambiar el dueño', async () => {
+    await assertFails(setDoc(doc(as(ANA), 'wishes/c1'), casa({ createdBy: BEA })));
+    await assertSucceeds(setDoc(doc(as(ANA), 'wishes/c1'), casa()));
+    await assertFails(updateDoc(doc(as(BEA), 'wishes/c1'), { owner: BEA }));
+  });
+
+  it('alguien de fuera no ve ni toca la lista de casa', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'wishes/c1'), casa()));
+    await assertFails(getDoc(doc(as(EVE), 'wishes/c1')));
+    await assertFails(deleteDoc(doc(as(EVE), 'wishes/c1')));
+  });
+
+  it('conseguido: pasa al histórico con «de parte de»', async () => {
+    await assertSucceeds(setDoc(doc(as(ANA), 'wishes/c1'), casa()));
+    const db = as(BEA);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'history/c1'), {
+      recipient: 'casa', giver: BEA, name: 'Sofá', deliveredAt: when, wasSurprise: false, from: 'Tía Carmen',
+    });
+    batch.delete(doc(db, 'wishes/c1'));
+    await assertSucceeds(batch.commit());
+  });
+
+  it('«de parte de» solo vale para casa', async () => {
+    await assertFails(setDoc(doc(as(ANA), 'history/h3'), {
+      recipient: BEA, giver: ANA, name: 'x', deliveredAt: when, wasSurprise: false, from: 'Tía Carmen',
+    }));
   });
 });

@@ -4,7 +4,7 @@ import { colorName } from '../../logic/color';
 import { daysUntil, nextOccasion, upcoming } from '../../logic/occasions';
 import { plural } from '../../logic/format';
 import { me, occasions, partner } from '../../state/store';
-import { navigate } from '../../state/router';
+import { back, navigate } from '../../state/router';
 import { Avatar, SectionHeader } from '../components/common';
 import { Icon, type IconName } from '../components/Icon';
 import { AMBIENTES, BACKGROUNDS } from './Personalize';
@@ -41,7 +41,10 @@ export function Settings() {
   const occSub = next ? `Próxima: ${next.name}, ${d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${plural(d, 'día', 'días')}`}` : 'Sin ocasiones próximas';
   return (
     <div class="screen-scroll">
-      <header class="hdr hdr--plain">
+      <header class="hdr hdr--back">
+        <button type="button" class="ibtn ibtn--ghost" style={{ width: 44, height: 44 }} aria-label="Volver" onClick={() => back()}>
+          <Icon name="chevronLeft" size={22} />
+        </button>
         <h1 class="hdr-title">Ajustes</h1>
       </header>
       <main class="settings">

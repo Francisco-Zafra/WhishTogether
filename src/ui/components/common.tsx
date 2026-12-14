@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { UserProfile, ViewMode } from '../../types';
 import { initialOf } from '../../logic/format';
 import { Icon, type IconName } from './Icon';
+import { navigate } from '../../state/router';
 
 export function Avatar({ profile, size = 36, ring = false, class: cls }: {
   profile: Pick<UserProfile, 'name' | 'avatar' | 'accent'>;
@@ -116,6 +117,11 @@ export function IconButton({ icon, label, onClick, variant = 'ghost', size = 40,
       <Icon name={icon} size={iconSize} stroke={stroke} />
     </button>
   );
+}
+
+/** Engranaje de la cabecera: Ajustes ya no está en la barra inferior. */
+export function SettingsButton() {
+  return <IconButton icon="gear" label="Ajustes" size={40} iconSize={21} onClick={() => navigate('/ajustes')} />;
 }
 
 /** Hoja inferior modal con fondo oscurecido. */

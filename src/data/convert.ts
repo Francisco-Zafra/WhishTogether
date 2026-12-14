@@ -71,6 +71,9 @@ export function wishFrom(id: string, d: DocumentData): Wish {
     occasionId: d.occasionId || undefined,
     notes: d.notes || undefined,
     order: typeof d.order === 'number' ? d.order : 0,
+    kind: d.kind === 'pack' ? 'pack' : undefined,
+    packId: typeof d.packId === 'string' && d.packId ? d.packId : undefined,
+    room: typeof d.room === 'string' && d.room ? d.room : undefined,
     createdAt: toDate(d.createdAt),
     updatedAt: toDate(d.updatedAt),
   };
@@ -123,6 +126,10 @@ export function historyFrom(id: string, d: DocumentData): HistoryItem {
     occasionName: d.occasionName || undefined,
     deliveredAt: toDate(d.deliveredAt) ?? new Date(),
     wasSurprise: !!d.wasSurprise,
+    pieceCount: typeof d.pieceCount === 'number' ? d.pieceCount : undefined,
+    pieceIndex: typeof d.pieceIndex === 'number' ? d.pieceIndex : undefined,
+    packId: typeof d.packId === 'string' && d.packId ? d.packId : undefined,
+    from: typeof d.from === 'string' && d.from ? d.from : undefined,
     createdAt: toDate(d.createdAt),
   };
 }

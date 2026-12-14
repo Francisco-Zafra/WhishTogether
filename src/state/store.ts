@@ -7,6 +7,8 @@ import { auth, refs } from '../firebase';
 import { emptyFicha, historyFrom, occasionFrom, privateFrom, teaserFrom, userFrom, wishFrom } from '../data/convert';
 import { ensureProfile } from '../data/users';
 import { ensureYearlyOccasions } from '../data/occasions';
+import { piecesByPack } from '../logic/packs';
+import { HOME } from '../logic/home';
 import type {
   HistoryItem, Idea, Members, Occasion, PrivateItem, Surprise, Teaser, UserProfile, Wish,
 } from '../types';
@@ -54,7 +56,20 @@ export const me = computed<UserProfile>(() => profiles.value[meUid.value] ?? pla
 export const partner = computed<UserProfile>(
   () => profiles.value[partnerUid.value] ?? placeholderProfile(partnerUid.value, true),
 );
-export const profileOf = (uid: string) => (uid === meUid.value ? me.value : partner.value);
+/** «Perfil» de la lista común: no es de nadie, con un color neutro que no choca con los vuestros. */
+export const homeProfile: UserProfile = {
+  uid: HOME,
+  name: 'Casa',
+  avatar: { kind: 'icon', value: 'home' },
+  accent: '#5A8A5E',
+  ambiente: 'limpio',
+  background: 'liso',
+  titleFont: 'elegante',
+  defaultView: 'list',
+  ficha: emptyFicha(),
+};
+export const profileOf = (uid: string) =>
+  uid === HOME ? homeProfile : uid === meUid.value ? me.value : partner.value;
 
 export const surprises = computed(() => privateItems.value.filter((i): i is Surprise => i.kind === 'surprise'));
 export const ideas = computed(() =>
@@ -63,6 +78,8 @@ export const ideas = computed(() =>
     .sort((a, b) => (b.createdAt?.getTime() ?? Date.now()) - (a.createdAt?.getTime() ?? Date.now())),
 );
 export const occasionById = computed(() => new Map(occasions.value.map((o) => [o.id, o])));
+/** Piezas de cada pack (por id del pack), ordenadas. */
+export const packPieces = computed(() => piecesByPack(wishes.value));
 
 let unsubs: Unsubscribe[] = [];
 function stopData() {
@@ -186,6 +203,7 @@ export function reportError(e: unknown, fallback = 'No se ha podido guardar') {
 /** Perfil cuyos colores se ven ahora: el del otro en Tablero/Ficha girados; si no, el mío. */
 export const shownProfile = computed<UserProfile>(() => {
   const tab = tabOf(route.value);
+  if (tab === 'casa') return homeProfile;
   const flipTab = !['historico', 'ajustes', 'nuevo', 'editar'].includes(tab);
   return flipTab && viewing.value === 'partner' ? partner.value : me.value;
 });

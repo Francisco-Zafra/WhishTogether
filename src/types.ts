@@ -65,6 +65,12 @@ export interface Wish {
   occasionId?: string;
   notes?: string;
   order: number;
+  /** 'pack': agrupa otros deseos (sus piezas); no tiene enlace, foto ni precio propios. */
+  kind?: 'pack';
+  /** Pieza de un pack: id del deseo pack al que pertenece. */
+  packId?: string;
+  /** Solo en casa: habitación (etiqueta de texto libre). */
+  room?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -122,6 +128,14 @@ export interface HistoryItem {
   occasionName?: string;
   deliveredAt: Date;
   wasSurprise: boolean;
+  /** Entrada de un pack regalado: número de piezas (que van en sus propias entradas). */
+  pieceCount?: number;
+  /** Pieza de un pack regalado: id de la entrada del pack. */
+  packId?: string;
+  /** Posición de la pieza dentro de su pack. */
+  pieceIndex?: number;
+  /** Casa: de parte de quién llegó (texto libre; puede ser alguien de fuera). */
+  from?: string;
   createdAt?: Date;
 }
 

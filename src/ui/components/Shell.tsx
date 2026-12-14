@@ -7,9 +7,9 @@ import { pixelDialog } from './effects';
 
 const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: 'tablero', label: 'Tablero', icon: 'board' },
+  { id: 'casa', label: 'Casa', icon: 'home' },
   { id: 'ficha', label: 'Ficha', icon: 'ficha' },
   { id: 'historico', label: 'Histórico', icon: 'clock' },
-  { id: 'ajustes', label: 'Ajustes', icon: 'settings' },
 ];
 
 export function toggleFlip() {
@@ -23,7 +23,7 @@ export function BottomNav() {
   const flipped = viewing.value === 'partner';
   const other = flipped ? me.value : partner.value;
   const renderTab = (t: (typeof TABS)[number]) => {
-    const active = tab === t.id || (t.id === 'ajustes' && tab === 'ajustes');
+    const active = tab === t.id;
     return (
       <a
         key={t.id}

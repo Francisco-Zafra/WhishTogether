@@ -10,8 +10,11 @@ import { addWish, deleteWish, updateWish, type WishInput } from '../../data/wish
 import { addIdea, createSurprise, deleteSurprise, updateSurprise } from '../../data/surprises';
 import { imageStore } from '../../data/images';
 import {
-  ideas, me, meUid, occasionById, occasions, partner, partnerUid, reportError, showToast, surprises, viewing, wishes,
+  homeProfile, ideas, me, meUid, occasionById, occasions, partner, partnerUid, profileOf, reportError, showToast, surprises,
+  viewing, wishes,
 } from '../../state/store';
+import { HOME, isHome, roomOptions } from '../../logic/home';
+import { RoomPicker } from '../components/Rooms';
 import { back, navigate, route } from '../../state/router';
 import { takeSharedPayload } from '../../state/shared';
 import { Segmented, Thumb } from '../components/common';
@@ -22,7 +25,7 @@ import { dupSourcesFor } from '../components/dups';
 import { celebrate } from '../components/effects';
 import { themeVars } from '../components/Themed';
 
-type Para = 'me' | 'partner';
+type Para = 'me' | 'partner' | 'casa';
 type Tipo = 'sugerencia' | 'sorpresa' | 'idea';
 
 const in30Days = () => toInputDate(new Date(Date.now() + 30 * 86400000));
@@ -36,12 +39,17 @@ export function Form() {
     editKind === 'sorpresa' ? surprises.value.find((s) => s.id === editId) : undefined;
   const editing = editingWish ?? editingSurprise;
   const fromIdeaId = r.params.get('idea') ?? undefined;
+  // Nueva pieza de un pack (?pack=id) o edición de una pieza: el pack al que pertenece.
+  const packId = editingWish?.packId ?? (editing ? undefined : r.params.get('pack') ?? undefined);
+  const inPack = packId ? wishes.value.find((w) => w.id === packId && w.kind === 'pack') : undefined;
   const fromIdea = fromIdeaId ? ideas.value.find((i) => i.id === fromIdeaId) : undefined;
 
   const [para, setPara] = useState<Para>(() => {
-    if (editingWish) return editingWish.owner === meUid.value ? 'me' : 'partner';
+    if (editingWish) return isHome(editingWish.owner) ? 'casa' : editingWish.owner === meUid.value ? 'me' : 'partner';
     if (editingSurprise) return 'partner';
-    return r.params.get('para') === 'partner' ? 'partner' : 'me';
+    if (inPack) return isHome(inPack.owner) ? 'casa' : 'me';
+    const p = r.params.get('para');
+    return p === 'partner' || p === 'casa' ? p : 'me';
   });
   const [tipo, setTipo] = useState<Tipo>(() => {
     if (editingSurprise) return 'sorpresa';
@@ -55,6 +63,7 @@ export function Form() {
   const [imageUrl, setImageUrl] = useState(editing?.imageUrl ?? '');
   const [occasionId, setOccasionId] = useState(editing?.occasionId ?? '');
   const [notes, setNotes] = useState(editing?.notes ?? '');
+  const [room, setRoom] = useState(editingWish?.room ?? '');
   const [expected, setExpected] = useState(
     editingSurprise?.expectedDate ? toInputDate(editingSurprise.expectedDate) : in30Days(),
   );
@@ -91,9 +100,10 @@ export function Form() {
   }, []);
 
   const toPartner = para === 'partner';
+  const toHome = para === 'casa';
   const isIdea = toPartner && tipo === 'idea';
   const isSurprise = toPartner && tipo === 'sorpresa';
-  const dest = toPartner ? partner.value : me.value;
+  const dest = toHome ? homeProfile : toPartner ? partner.value : me.value;
   const occList = upcoming(occasions.value);
   const selectedOcc = occasionId ? occasionById.value.get(occasionId) : undefined;
   // Al editar, la ocasión puede estar ya archivada: la mantenemos en el selector.
@@ -183,6 +193,8 @@ export function Form() {
       price,
       occasionId: occasionId || undefined,
       notes: notes.trim() || undefined,
+      // La habitación solo va en lo de casa (y no en las piezas: va en su pack).
+      room: toHome && !inPack ? room || undefined : undefined,
     };
     const fail = (x: unknown) => reportError(x);
     const uid = meUid.value;
@@ -192,8 +204,17 @@ export function Form() {
     } else if (editingSurprise) {
       const exp = selectedOcc?.date ?? fromInputDate(expected) ?? new Date();
       updateSurprise(uid, editingSurprise, { ...input, expectedDate: exp }).catch(fail);
+    } else if (inPack) {
+      const orders = wishes.value.filter((w) => w.packId === inPack.id).map((w) => w.order);
+      addWish(uid, inPack.owner, input, orders, inPack.id).catch(fail);
+      msg = `${n} añadido a ${inPack.name}`;
+    } else if (toHome) {
+      const orders = wishes.value.filter((w) => w.owner === HOME && !w.packId).map((w) => w.order);
+      addWish(uid, HOME, input, orders).catch(fail);
+      celebrate(homeProfile.ambiente, 'add', n);
+      msg = `Apuntado en casa: ${n}`;
     } else if (!toPartner) {
-      const orders = wishes.value.filter((w) => w.owner === uid && w.status === 'active').map((w) => w.order);
+      const orders = wishes.value.filter((w) => w.owner === uid && w.status === 'active' && !w.packId).map((w) => w.order);
       addWish(uid, uid, input, orders).catch(fail);
       celebrate(me.value.ambiente, 'add', n);
       msg = `¡${n} añadido!`;
@@ -210,6 +231,7 @@ export function Form() {
       msg = 'Idea apuntada';
     }
     showToast(msg);
+    if (toHome) return navigate('/casa', { replace: true });
     viewing.value = toPartner ? 'partner' : 'me';
     navigate('/tablero', { replace: true });
   };
@@ -238,7 +260,10 @@ export function Form() {
     );
   }
 
-  const isOwnerEditingSuggestion = editingWish && editingWish.createdBy !== meUid.value;
+  const isOwnerEditingSuggestion = editingWish && !isHome(editingWish.owner) && editingWish.createdBy !== meUid.value;
+  const homeAuthor = editingWish && isHome(editingWish.owner) && editingWish.createdBy !== meUid.value
+    ? profileOf(editingWish.createdBy).name
+    : null;
 
   return (
     <div class="form-screen">
@@ -256,6 +281,12 @@ export function Form() {
           <p class="form-note">
             <Icon name="share" size={14} />
             {sharedFrom}
+          </p>
+        )}
+        {inPack && (
+          <p class="form-note">
+            <Icon name="pack" size={14} />
+            {editing ? `Pieza del pack «${inPack.name}»` : `Nueva pieza del pack «${inPack.name}»`}
           </p>
         )}
         {fromIdea && (
@@ -370,8 +401,8 @@ export function Form() {
         )}
 
         <div class="frows">
-          {!editing && (
-            <div class="frow">
+          {!editing && !inPack && (
+            <div class="frow" style={themeVars(dest)}>
               <span class="frow-label">Para</span>
               <div class="grow minw0">
                 <Segmented
@@ -382,6 +413,7 @@ export function Form() {
                   options={[
                     { value: 'me', label: 'Para mí' },
                     { value: 'partner', label: `Para ${partner.value.name}` },
+                    { value: 'casa', label: 'Casa' },
                   ]}
                 />
               </div>
@@ -414,6 +446,33 @@ export function Form() {
               </p>
             </div>
           )}
+          {toHome && !editing && !inPack && (
+            <div class="frow frow--col">
+              <p class="form-help">
+                <Icon name="home" size={14} />
+                <span>Va a la lista común de casa: la veis y la editáis los dos.</span>
+              </p>
+            </div>
+          )}
+          {toHome && !inPack && (
+            <div class="frow frow--col">
+              <span class="frow-label" id="room-label">Habitación</span>
+              <RoomPicker
+                value={room}
+                options={roomOptions(wishes.value.filter((w) => w.owner === HOME))}
+                labelledBy="room-label"
+                onChange={setRoom}
+              />
+            </div>
+          )}
+          {homeAuthor && (
+            <div class="frow frow--col">
+              <p class="form-help">
+                <Icon name="info" size={14} />
+                <span>Lo apuntó {homeAuthor}.</span>
+              </p>
+            </div>
+          )}
           {isOwnerEditingSuggestion && (
             <div class="frow frow--col">
               <p class="form-help">
@@ -440,6 +499,7 @@ export function Form() {
                   />
                 </div>
               </div>
+              {!inPack && (
               <div class="frow">
                 <span class="frow-label" id="occ-label">Ocasión</span>
                 <div class="grow minw0 occ-pick">
@@ -456,6 +516,7 @@ export function Form() {
                   </button>
                 </div>
               </div>
+              )}
               {isSurprise && !selectedOcc && (
                 <div class="frow">
                   <label for="f-exp" class="frow-label">Prevista</label>
