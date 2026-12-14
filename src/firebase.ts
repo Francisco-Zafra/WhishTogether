@@ -1,9 +1,18 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithCustomToken } from 'firebase/auth';
+import {
+  getAuth,
+  initializeAuth,
+  browserSessionPersistence,
+  browserPopupRedirectResolver,
+  connectAuthEmulator,
+  GoogleAuthProvider,
+  signInWithCustomToken,
+} from 'firebase/auth';
 import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  memoryLocalCache,
   connectFirestoreEmulator,
   collection,
   doc,
@@ -20,10 +29,15 @@ export const firebaseConfig = {
   appId: env.VITE_FIREBASE_APP_ID,
 };
 
-export const isConfigured = Boolean(env.VITE_FIREBASE_API_KEY) || env.VITE_USE_EMULATORS === '1';
+export const useEmulators = env.VITE_USE_EMULATORS === '1';
+export const isConfigured = Boolean(env.VITE_FIREBASE_API_KEY) || useEmulators;
 
 export const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+// Con emuladores, la sesión y la caché son de cada pestaña: así una pestaña puede ser
+// un usuario y otra pestaña el otro, en el mismo navegador.
+export const auth = useEmulators
+  ? initializeAuth(app, { persistence: browserSessionPersistence, popupRedirectResolver: browserPopupRedirectResolver })
+  : getAuth(app);
 auth.languageCode = 'es';
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -31,23 +45,34 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 // Caché persistente: lectura sin conexión y escrituras encoladas.
 export const db = initializeFirestore(app, {
   ignoreUndefinedProperties: true,
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  localCache: useEmulators
+    ? memoryLocalCache()
+    : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
 
-if (env.VITE_USE_EMULATORS === '1') {
+/** Usuarios de prueba que siembra scripts/seed-local.mjs (solo con emuladores). */
+export const TEST_USERS = [
+  { uid: 'ana', name: 'Ana' },
+  { uid: 'luis', name: 'Luis' },
+];
+
+/** Solo con emuladores: entra como `uid` con un token sin firmar, que el emulador acepta. */
+export function signInAsTestUser(uid: string) {
+  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
+  const now = Math.floor(Date.now() / 1000);
+  const token = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
+    iss: 'emulator', sub: 'emulator', aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
+    iat: now, exp: now + 3600, uid,
+  })}.`;
+  return signInWithCustomToken(auth, token);
+}
+
+if (useEmulators) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  // Solo en desarrollo con emuladores: `?as=<uid>` entra como ese usuario (token sin firmar, que el emulador acepta).
+  // `?as=<uid>` entra directamente como ese usuario.
   const as = import.meta.env.DEV && new URLSearchParams(location.search).get('as');
-  if (as) {
-    const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
-    const now = Math.floor(Date.now() / 1000);
-    const token = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
-      iss: 'emulator', sub: 'emulator', aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
-      iat: now, exp: now + 3600, uid: as,
-    })}.`;
-    void signInWithCustomToken(auth, token);
-  }
+  if (as) void signInAsTestUser(as);
 }
 
 export const refs = {

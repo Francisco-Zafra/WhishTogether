@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "firebase emulators:exec --only firestore,auth --project demo-wishtogether --ui \"node scripts/seed-local.mjs && vite --mode emulator\"",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "icons": "python scripts/gen-icons.py",

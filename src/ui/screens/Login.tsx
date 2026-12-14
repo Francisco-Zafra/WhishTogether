@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { getRedirectResult, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
-import { auth, googleProvider, isConfigured } from '../../firebase';
+import { auth, googleProvider, isConfigured, signInAsTestUser, TEST_USERS, useEmulators } from '../../firebase';
 import { authUser, membership, retryMembership } from '../../state/store';
 import giftLogo from '../../assets/gift-logo.png';
 
@@ -57,10 +57,23 @@ export function Login() {
           <p class="login-err" role="alert">Falta la configuración de Firebase (variables VITE_FIREBASE_*).</p>
         )}
         {err && <p class="login-err" role="alert">{err}</p>}
-        <button type="button" class="login-btn" onClick={signIn} disabled={busy || !isConfigured}>
-          <span class="login-g" aria-hidden="true">G</span>
-          Entrar con Google
-        </button>
+        {useEmulators ? (
+          <>
+            {TEST_USERS.map((u) => (
+              <button key={u.uid} type="button" class="login-btn" onClick={() => void signInAsTestUser(u.uid)}>
+                Entrar como {u.name}
+              </button>
+            ))}
+            <p class="login-small">
+              Modo local de prueba. Abre otra pestaña para entrar con el otro usuario.
+            </p>
+          </>
+        ) : (
+          <button type="button" class="login-btn" onClick={signIn} disabled={busy || !isConfigured}>
+            <span class="login-g" aria-hidden="true">G</span>
+            Entrar con Google
+          </button>
+        )}
       </main>
     </div>
   );
